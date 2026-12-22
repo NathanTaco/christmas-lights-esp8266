@@ -30,10 +30,15 @@ void applyBrightness() {
   }
 }
 
+// The LEDs hold the last colour they were given, and FastLED gives up on a frame
+// whose timing was disturbed. Right after a web request that is the rule: measured,
+// the first black frame was lost 15 times out of 15. So while the garland is off,
+// tick() keeps sending black as often as it would send a picture.
 void showBlack(uint16_t count) {
   fill_solid(leds, MAX_LEDS, CRGB::Black);
   FastLED[0].setLeds(leds, count);
   FastLED.show();
+  shownAt = millis();
 }
 
 void changeEffect(uint8_t id, uint16_t wipeMs) {
@@ -66,7 +71,10 @@ void begin() {
 
 void tick() {
   settings::tick();
-  if (!now.on) return;
+  if (!now.on) {
+    if (millis() - shownAt >= frameMs()) showBlack(now.ledCount);
+    return;
+  }
   if (now.autoplay && millis() - effectStartedAt >= now.autoplaySeconds * 1000UL) {
     // Not saved: otherwise autoplay would wear the flash out.
     effects::shufflePalette();
@@ -124,7 +132,8 @@ void setShape(uint16_t ledCount, uint8_t turns) {
   now.turns = constrain(turns, MIN_TURNS, MAX_TURNS);
   if (ledCount != now.ledCount) {
     now.ledCount = constrain(ledCount, MIN_LEDS, MAX_LEDS);
-    showBlack(MAX_LEDS);  // the strip may have become shorter
+    // The strip may have become shorter, and nothing draws beyond its end later on.
+    for (uint8_t i = 0; i < 5; i++) showBlack(MAX_LEDS);
     FastLED[0].setLeds(leds, now.ledCount);
   }
   effects::setShape(now.ledCount, now.turns);

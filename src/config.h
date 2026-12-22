@@ -1,0 +1,37 @@
+#pragma once
+
+#include <FastLED.h>
+
+// ---- Wiring (GPIO numbers) -------------------------------------------------
+// D5 and D6 are the same GPIOs on NodeMCU and on the D1 boards, and neither of
+// them affects how the chip boots.
+constexpr uint8_t LED_PIN = 14;     // D5 -> resistor 220-470 Ohm -> DIN of the strip
+constexpr uint8_t BUTTON_PIN = 12;  // D6 -> button -> GND (optional)
+
+#define LED_CHIPSET WS2812B
+constexpr EOrder LED_COLOR_ORDER = RGB;  // use GRB if red and green are swapped
+
+// ---- Limits ----------------------------------------------------------------
+constexpr uint16_t MIN_LEDS = 10;
+constexpr uint16_t MAX_LEDS = 350;
+constexpr uint16_t MIN_SPEED = 20;  // percent of the original sketch's speed
+constexpr uint16_t MAX_SPEED = 500;
+constexpr uint16_t MIN_MILLIAMPS = 300;
+constexpr uint16_t MAX_MILLIAMPS = 20000;
+constexpr uint8_t SUPPLY_VOLTS = 5;
+constexpr uint8_t MIN_TURNS = 3;
+constexpr uint8_t MAX_TURNS = 40;
+constexpr uint16_t MIN_AUTOPLAY_SECONDS = 5;
+constexpr uint16_t MAX_AUTOPLAY_SECONDS = 3600;
+constexpr uint16_t MAX_WIPE_TENTHS = 150;
+
+// ---- Behaviour -------------------------------------------------------------
+constexpr uint16_t MANUAL_WIPE_MS = 900;      // quick change after a tap in the browser
+constexpr uint32_t DIRECTION_SECONDS = 20;    // effects turn around this often
+constexpr uint32_t PALETTE_SECONDS = 30;      // next colour palette this often
+constexpr bool NIGHT_BLUE_BACKGROUND = true;  // unlit LEDs of built-in effects glow faint blue
+
+// ---- Network ---------------------------------------------------------------
+#define DEVICE_HOSTNAME "girlyanda"        // http://girlyanda.local
+#define SETUP_AP_NAME "Girlyanda-Setup"    // Wi-Fi network for the first setup
+#define SETUP_AP_PASSWORD "girlyanda"      // at least 8 characters

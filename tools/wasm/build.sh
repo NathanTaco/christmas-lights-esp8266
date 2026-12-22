@@ -14,7 +14,7 @@ rm "$WORK/FastLED.h"
 "$PYTHON" -m ziglang c++ -target wasm32-wasi -mexec-model=reactor -Os -std=gnu++17 -w \
   -fno-exceptions -fno-rtti -fno-sanitize=all -fvisibility=hidden -DUSE_GET_MILLISECOND_TIMER \
   -Itools/wasm -I"$WORK" -Isrc \
-  tools/wasm/api.cpp src/effects.cpp src/geometry.cpp src/recipe.cpp src/recipes.cpp \
+  tools/wasm/api.cpp src/effects.cpp src/geometry.cpp src/presets.cpp src/recipe.cpp src/recipes.cpp src/sparkles.cpp src/newyear.cpp \
   "$WORK"/lib8tion.cpp "$WORK"/hsv2rgb.cpp "$WORK"/colorutils.cpp "$WORK"/colorpalettes.cpp "$WORK"/noise.cpp \
   -Wl,--export-dynamic -Wl,-z,stack-size=32768 -s -o "$WORK/effects.wasm"
 "$PYTHON" - "$WORK/effects.wasm" <<'PY'

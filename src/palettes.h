@@ -1,6 +1,12 @@
 #ifndef GRADIENT_PALETTES_H
 #define GRADIENT_PALETTES_H
 
+// Kept in flash on every platform, see palette() in effects.cpp. The padding lets
+// every palette be copied at the size of the longest one.
+constexpr uint8_t MAX_PALETTE_BYTES = 13 * 4;
+#undef DEFINE_GRADIENT_PALETTE
+#define DEFINE_GRADIENT_PALETTE(name) extern const uint8_t name[MAX_PALETTE_BYTES] PROGMEM __attribute__((aligned(4))) =
+
 // From ColorWavesWithPalettes by Mark Kriegsman: https://gist.github.com/kriegsman/8281905786e8b2632aeb
 
 

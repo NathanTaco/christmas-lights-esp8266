@@ -1,8 +1,9 @@
 #include "effects.h"
 
-#include "geometry.h"
 #include "palettes.h"
+#include "presets.h"
 #include "recipes.h"
+#include "scatter.h"
 
 namespace {
 
@@ -46,6 +47,7 @@ struct Layer {
   uint8_t thisphase, thatphase;
   int8_t thisspeed, thatspeed;
   int8_t thisdir;
+  int8_t down;  // the value of thisdir that moves the picture down, 0 = it does not travel
   uint8_t numdots;
   uint8_t mul1, wave1, wave2, wave3;
   uint16_t dist;                     // noise8
@@ -76,9 +78,22 @@ uint32_t wipeStartedAt = 0;
 uint16_t wipeMs = 0;
 Wipe wipeStyle = Wipe::Down;
 
+Motion motion = Motion::Down;
+uint8_t backLevel = 255;
+bool wallLit = false;
+CRGB wallColor;
+Sparkles sparkles;
+
 CRGBPalette16 currentPalette;
 CRGBPalette16 targetPalette;
 uint8_t paletteNumber = 0;
+
+// The palettes live in flash, which FastLED reads as if it were ordinary memory.
+CRGBPalette16 palette(uint8_t number) {
+  alignas(4) uint8_t copy[MAX_PALETTE_BYTES];
+  memcpy_P(copy, gGradientPalettes[number], sizeof(copy));
+  return CRGBPalette16(static_cast<TProgmemRGBGradientPalettePtr>(copy));
+}
 
 uint32_t paletteBlendedAt = 0;
 uint32_t paletteChangedAt = 0;
@@ -138,7 +153,7 @@ void two_sin(Layer &l) {
 }
 
 void one_sin_pal(Layer &l) {
-  l.startindex += l.thisinc;
+  l.startindex += l.thisinc * l.thisdir;  // the colours travel with the stripes
   l.thisindex = l.startindex;
   l.thisphase += l.thisdir;
   for (uint16_t k = 0; k < leds; k++) {
@@ -350,6 +365,21 @@ void setJuggle(Layer &l, uint8_t dots, uint8_t fade, uint8_t beat, uint8_t diff)
   l.thisdiff = diff;
 }
 
+void setDirection(Layer &l) {
+  if (motion != Motion::Alternate && l.down) l.thisdir = motion == Motion::Down ? l.down : -l.down;
+}
+
+// Which way thisdir = 1 carries the picture differs from effect to effect.
+int8_t downOf(const Layer &l) {
+  switch (l.id) {
+    case 2: case 5: case 9: case 14: case 18: case 26: return l.thisspeed > 0 ? -1 : 1;
+    case 3: case 6: case 10: case 13: case 23: case 28: case 32: return -1;
+    case 4: case 19: case 21: case 22: case 34: case 37: return -1;
+    case 41: return 1;
+  }
+  return 0;
+}
+
 void prepare(Layer &l, uint8_t id) {
   memset(static_cast<void *>(&l), 0, sizeof(l));
   l.id = id;
@@ -429,6 +459,8 @@ void prepare(Layer &l, uint8_t id) {
       l.x_speed = 100;
       break;
   }
+  l.down = downOf(l);
+  setDirection(l);
 }
 
 void step(Layer &l) {
@@ -498,26 +530,28 @@ void updatePaletteAndDirection() {
   if (now - paletteChangedAt >= PALETTE_SECONDS * 1000) {
     paletteChangedAt = now;
     paletteNumber = (paletteNumber + 1) % gGradientPaletteCount;
-    targetPalette = gGradientPalettes[paletteNumber];
+    targetPalette = palette(paletteNumber);
   }
-  if (now - directionChangedAt >= DIRECTION_SECONDS * 1000) {
+  if (motion == Motion::Alternate && now - directionChangedAt >= DIRECTION_SECONDS * 1000) {
     directionChangedAt = now;
     current->thisdir = -current->thisdir;
     incoming->thisdir = -incoming->thisdir;
   }
 }
 
-// Marching rainbows and effects made in the browser depend on the clock alone:
+bool isRecipe(uint8_t id) { return id >= presets::FIRST_ID; }
+
+// Marching rainbows, flags and effects made in the browser depend on the clock alone:
 // one drawing per frame.
 void finishLayer(Layer &l) {
   if (l.id == 19 || l.id == 21 || l.id == 34) rainbow_march(l);
-  if (l.id < recipes::DRAFT_ID) return;
+  if (!isRecipe(l.id)) return;
   if (const Recipe *recipe = recipes::find(l.id)) recipe->render(l.px, leds, tree, animationMs);
 }
 
 CRGB pixelOf(const Layer &l, uint16_t i) {
   CRGB color = l.px[i];
-  if (NIGHT_BLUE_BACKGROUND && l.id < recipes::DRAFT_ID && color.r < 5 && color.g < 5 && color.b < 5) color.b = 5;
+  if (NIGHT_BLUE_BACKGROUND && !isRecipe(l.id) && color.r < 5 && color.g < 5 && color.b < 5) color.b = 5;
   return color;
 }
 
@@ -528,7 +562,9 @@ void drawWipe(CRGB *out, uint32_t passed) {
     if (wipeStyle == Wipe::Dissolve) {
       out[i] = blend(pixelOf(*current, i), pixelOf(*incoming, i), part);
     } else {
-      const bool changed = wipeStyle == Wipe::Around ? tree.angle[i] < part : i < edge;
+      const bool changed = wipeStyle == Wipe::Around    ? tree.angle[i] < part
+                           : wipeStyle == Wipe::Curtain ? abs(static_cast<int8_t>(tree.angle[i])) < part / 2
+                                                        : i < edge;
       out[i] = pixelOf(changed ? *incoming : *current, i);
     }
   }
@@ -538,13 +574,35 @@ void drawWipe(CRGB *out, uint32_t passed) {
   }
 }
 
+void shadeBack(CRGB *out) {
+  if (backLevel == 255 && !wallLit) return;
+  for (uint16_t i = 0; i < leds; i++) {
+    if (tree.front[i] == 255) continue;
+    CRGB behind = wallColor;
+    if (!wallLit) behind = out[i].scale8(backLevel);
+    out[i] = blend(behind, out[i], tree.front[i]);
+  }
+}
+
+// Every light sparkles once in a span of its own, at a random moment of it. The
+// span is as long as it takes to have the wanted share of the lights lit at once.
 void addSparkles(CRGB *out) {
-  // About 15 sparkles a second on 50 LEDs, proportionally more on a longer strip.
-  uint16_t chance = min<uint32_t>(static_cast<uint32_t>(leds) * 256 / 200, 1024);
-  while (chance > 0) {
-    const uint8_t roll = min<uint16_t>(chance, 255);
-    if (random8() < roll) out[random16(leds)] = CRGB::White;
-    chance -= roll;
+  const uint32_t now = millis();
+  const uint32_t lasts = sparkles.lastsMs;
+  const uint32_t span = lasts * 500 / sparkles.amount;
+  const uint8_t level = dim8_video(sparkles.level * 255 / 100);
+  for (uint16_t i = 0; i < leds; i++) {
+    const uint32_t at = now + scatter(i, 0, 20) * 23UL % span;
+    const uint32_t number = at / span;
+    const uint32_t start = scatter(i, number, 21) * 23UL % (span - lasts + 1);
+    const uint32_t age = at % span - start;  // wraps around to something huge before the start
+    if (age >= lasts) continue;
+    const uint8_t *c = sparkles.colors[scatter(i, number, 22) % sparkles.colorCount];
+    // A short one is a plain flash; a long one flares up and dies away.
+    const uint32_t flare = lasts < 100 ? lasts : lasts / 8;
+    const uint8_t glow = age < flare ? 255 : dim8_video(255 - (age - flare) * 255 / (lasts - flare));
+    // Faint ones are mixed in, not darkened: a sparkle must never look like a hole.
+    out[i] = blend(out[i], CRGB(c[0], c[1], c[2]), scale8_video(glow, level));
   }
 }
 
@@ -556,78 +614,123 @@ uint32_t get_millisecond_timer() { return animationMs; }
 namespace effects {
 
 // Modes 16 and 38 of the original are exact copies of mode 4 and are left out.
-const Info LIST[] = {
-    {1, "Радуга", "Качающаяся радуга"},
-    {34, "Радуга", "Бегущая радуга"},
-    {21, "Радуга", "Быстрая радуга"},
-    {19, "Радуга", "Медленная радуга"},
-    {0, "Радуга", "Цветной прилив"},
+const Info LIST[] PROGMEM = {
+    {1, "Rainbow", "Swaying rainbow"},
+    {34, "Rainbow", "Running rainbow"},
+    {21, "Rainbow", "Fast rainbow"},
+    {19, "Rainbow", "Slow rainbow"},
+    {0, "Rainbow", "Color tide"},
 
-    {39, "Огонь", "Костёр"},
-    {40, "Огонь", "Свечи"},
+    {39, "Fire", "Bonfire"},
+    {40, "Fire", "Candles"},
 
-    {25, "Огоньки", "Конфетти"},
-    {29, "Огоньки", "Быстрое конфетти"},
-    {36, "Огоньки", "Густое конфетти"},
-    {12, "Огоньки", "Звёздная пыль"},
-    {7, "Огоньки", "Два огонька"},
-    {31, "Огоньки", "Четыре огонька"},
-    {8, "Огоньки", "Дождь"},
-    {15, "Огоньки", "Цветной дождь"},
-    {27, "Огоньки", "Быстрый дождь"},
+    {25, "Lights in motion", "Confetti"},
+    {29, "Lights in motion", "Fast confetti"},
+    {36, "Lights in motion", "Dense confetti"},
+    {12, "Lights in motion", "Stardust"},
+    {7, "Lights in motion", "Two lights"},
+    {31, "Lights in motion", "Four lights"},
+    {8, "Lights in motion", "Rain"},
+    {15, "Lights in motion", "Color rain"},
+    {27, "Lights in motion", "Fast rain"},
 
-    {4, "Переливы", "Северное сияние"},
-    {37, "Переливы", "Цветная рябь"},
-    {22, "Переливы", "Каждый раз новый"},
-    {11, "Переливы", "Лавовая лампа"},
-    {33, "Переливы", "Большие капли"},
-    {20, "Переливы", "Быстрая лава"},
-    {41, "Переливы", "Шёлковая лента"},
-    {17, "Переливы", "Плазма"},
-    {30, "Переливы", "Крупная плазма"},
-    {24, "Переливы", "Плотная плазма"},
-    {35, "Переливы", "Быстрая плазма"},
+    {4, "Shimmer", "Northern lights"},
+    {37, "Shimmer", "Color ripples"},
+    {22, "Shimmer", "New every time"},
+    {11, "Shimmer", "Lava lamp"},
+    {33, "Shimmer", "Big drops"},
+    {20, "Shimmer", "Fast lava"},
+    {41, "Shimmer", "Silk ribbon"},
+    {17, "Shimmer", "Plasma"},
+    {30, "Shimmer", "Large plasma"},
+    {24, "Shimmer", "Dense plasma"},
+    {35, "Shimmer", "Fast plasma"},
 
-    {2, "Волны", "Тихие волны"},
-    {5, "Волны", "Одинокая волна"},
-    {9, "Волны", "Быстрые волны"},
-    {18, "Волны", "Встречные волны"},
-    {14, "Волны", "Плетёнка"},
-    {26, "Волны", "Сполохи"},
+    {2, "Waves", "Quiet waves"},
+    {5, "Waves", "Lone wave"},
+    {9, "Waves", "Fast waves"},
+    {18, "Waves", "Crossing waves"},
+    {14, "Waves", "Weave"},
+    {26, "Waves", "Flares"},
 
-    {3, "Бегущие полосы", "Огромные полосы"},
-    {23, "Бегущие полосы", "Крупные полосы"},
-    {13, "Бегущие полосы", "Средние полосы"},
-    {6, "Бегущие полосы", "Небольшие полосы"},
-    {10, "Бегущие полосы", "Мелкие полосы"},
-    {28, "Бегущие полосы", "Частые полосы"},
-    {32, "Бегущие полосы", "Длинный шлейф"},
+    {3, "Running stripes", "Huge stripes"},
+    {23, "Running stripes", "Large stripes"},
+    {13, "Running stripes", "Medium stripes"},
+    {6, "Running stripes", "Small stripes"},
+    {10, "Running stripes", "Fine stripes"},
+    {28, "Running stripes", "Dense stripes"},
+    {32, "Running stripes", "Long trail"},
+
+    // In the order of the templates in presets.cpp.
+#define FLAG_EFFECTS(first, country)                                                                    \
+  {first, country, "Flag in the wind"}, {first + 1, country, "Flag in a storm"},                              \
+      {first + 2, country, "Calm flag"}, {first + 3, country, "Sparkling flag"},                      \
+      {first + 4, country, "Fireworks over the flag"}, {first + 5, country, "Snow over the flag"},              \
+      {first + 6, country, "Running stripes"}, {first + 7, country, "Ribbons"},                          \
+      {first + 8, country, "Carousel"}, {first + 9, country, "Curtain"},                              \
+      {first + 10, country, "Lights in turns"}, {first + 11, country, "Wire run"},          \
+      {first + 12, country, "Icicles"}, {first + 13, country, "Breathing"}
+    FLAG_EFFECTS(presets::FIRST_ID, "Countries/Ukraine"),
+    FLAG_EFFECTS(presets::FIRST_ID + presets::PER_COUNTRY, "Countries/Latvia"),
+#undef FLAG_EFFECTS
 };
 const uint8_t COUNT = sizeof(LIST) / sizeof(LIST[0]);
 
+Info info(uint8_t i) {
+  Info line;
+  memcpy_P(&line, &LIST[i], sizeof(line));
+  return line;
+}
+
+uint8_t idAt(uint8_t i) { return pgm_read_byte(&LIST[i].id); }
+
 bool exists(uint8_t id) {
   for (uint8_t i = 0; i < COUNT; i++) {
-    if (LIST[i].id == id) return true;
+    if (idAt(i) == id) return true;
   }
   return recipes::find(id) != nullptr;
 }
 
+uint8_t groupOf(uint8_t id) {
+  if (id >= recipes::FIRST_ID) return OWN_GROUP;
+  uint8_t group = 0;
+  Info before{};
+  for (uint8_t i = 0; i < COUNT; i++) {
+    const Info line = info(i);
+    if (strcmp(line.group, before.group) != 0) group++;
+    if (line.id == id) return group;
+    before = line;
+  }
+  return 0;
+}
+
 // Goes by mode number, not by LIST: neighbours there come from different groups,
-// which makes autoplay more varied.
+// which makes autoplay more varied. A country keeps to itself: its flags appear
+// only when somebody asks for them.
 uint8_t neighbour(uint8_t id, int8_t step) {
   constexpr uint8_t END = recipes::FIRST_ID + recipes::SLOTS;
+  const uint8_t country = presets::isPreset(id) ? groupOf(id) : 0;
   do {
     id = (id + END + step) % END;
-  } while (id == recipes::DRAFT_ID || !exists(id));
+  } while (id == recipes::DRAFT_ID || !exists(id) || (country ? groupOf(id) != country : presets::isPreset(id)));
   return id;
 }
 
-void begin(uint8_t id, uint16_t ledCount, uint8_t turns) {
+uint8_t nextInGroup(uint8_t id, uint8_t group) {
+  constexpr uint8_t END = recipes::FIRST_ID + recipes::SLOTS;
+  for (uint8_t tries = 0; tries < END; tries++) {
+    id = (id + 1) % END;
+    if (id != recipes::DRAFT_ID && exists(id) && groupOf(id) == group) return id;
+  }
+  return id;  // an empty group: stay
+}
+
+void begin(uint8_t id, const Shape &shape) {
   random16_set_seed(ESP.random());
-  leds = ledCount;
-  tree.wind(leds, turns);
+  leds = shape.leds;
+  tree.wind(shape);
   paletteNumber = random8(gGradientPaletteCount);
-  currentPalette = targetPalette = gGradientPalettes[paletteNumber];
+  currentPalette = targetPalette = palette(paletteNumber);
   lastRenderAt = millis();
   prepare(*current, id);
 }
@@ -644,21 +747,38 @@ void start(uint8_t id, uint16_t durationMs, Wipe style) {
 
 void setSpeed(uint16_t percent) { speedPercent = percent; }
 
-void setShape(uint16_t ledCount, uint8_t turns) {
+void setShape(const Shape &shape) {
   finishWipe();
-  tree.wind(ledCount, turns);
-  if (ledCount == leds) return;
-  leds = ledCount;
+  tree.wind(shape);
+  if (shape.leds == leds) return;
+  leds = shape.leds;
   prepare(*current, current->id);
 }
 
+void setMotion(Motion value) {
+  motion = value;
+  setDirection(*current);
+  setDirection(*incoming);
+}
+
+void setBack(uint8_t percent) { backLevel = percent >= 100 ? 255 : dim8_raw(percent * 255 / 100); }
+
+void setWallLight(bool on, const CRGB &color) {
+  wallLit = on;
+  wallColor = color;
+}
+
+void setSparkles(const Sparkles &look) { sparkles = look; }
+
+const Geometry &geometry() { return tree; }
+
 void shufflePalette() {
   paletteNumber = random8(gGradientPaletteCount);
-  targetPalette = gGradientPalettes[paletteNumber];
+  targetPalette = palette(paletteNumber);
   paletteChangedAt = millis();
 }
 
-void render(CRGB *out, bool sparkles) {
+void render(CRGB *out, bool withSparkles) {
   updatePaletteAndDirection();
   advance();
 
@@ -672,7 +792,8 @@ void render(CRGB *out, bool sparkles) {
   } else {
     for (uint16_t i = 0; i < leds; i++) out[i] = pixelOf(*current, i);
   }
-  if (sparkles) addSparkles(out);
+  if (withSparkles) addSparkles(out);
+  shadeBack(out);
 }
 
 }  // namespace effects

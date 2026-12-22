@@ -7,7 +7,7 @@ Import("env")  # noqa: F821 (provided by PlatformIO)
 root = Path(env["PROJECT_DIR"])  # noqa: F821
 page = (root / "web/index.html").read_text(encoding="utf-8")
 # Tells the page that a garland is on the other end; opened as a file, it is a preview.
-page = page.replace('<html lang="ru">', '<html lang="ru" data-device>', 1)
+page = page.replace('<html lang="en">', '<html lang="en" data-device>', 1)
 packed = gzip.compress(page.encode("utf-8"), 9, mtime=0)
 rows = [",".join(str(b) for b in packed[i:i + 32]) for i in range(0, len(packed), 32)]
 header = (

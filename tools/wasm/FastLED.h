@@ -6,7 +6,7 @@
 #define FASTLED_USE_PROGMEM 0
 #define FASTLED_REGISTER
 #define __INC_LED_SYSDEFS_H
-#include "Arduino.h"
+#include <Arduino.h>
 #include "cpp_compat.h"
 #include "fastled_config.h"
 #include "fastled_progmem.h"
@@ -26,5 +26,6 @@ struct CFastLED {
   void setMaxPowerInVoltsAndMilliamps(uint8_t, uint32_t m) { mA = m; }
   void setBrightness(uint8_t b) { brightness = b; }
   void show() { shows++; }
+  uint16_t getFPS() { return 0; }
 };
 extern CFastLED FastLED;

@@ -4,7 +4,9 @@
 #include <ESP8266mDNS.h>
 #include <WiFiManager.h>
 
+#include "clock.h"
 #include "config.h"
+#include "garland.h"
 #include "settings.h"
 #include "web.h"
 
@@ -40,6 +42,7 @@ void goOnline() {
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.setSleepMode(WIFI_NONE_SLEEP);  // the page answers at once
+  daytime::begin(garland::state().timezone);
   web::begin();
   MDNS.begin(DEVICE_HOSTNAME);
   MDNS.addService("http", "tcp", 80);
@@ -58,7 +61,7 @@ void begin() {
   manager.setDebugOutput(false);
   manager.setConfigPortalBlocking(false);
   manager.setConnectTimeout(20);
-  manager.setTitle("Гирлянда");
+  manager.setTitle("Garland");
   std::vector<const char *> menu = {"wifi", "info", "exit"};
   manager.setMenu(menu);
 
@@ -101,6 +104,11 @@ void tick() {
         delay(300);  // let the answer reach the phone
         settings::flush();
         manager.resetSettings();
+        ESP.restart();
+      }
+      if (web::restartRequested()) {
+        delay(500);
+        settings::flush();
         ESP.restart();
       }
       break;

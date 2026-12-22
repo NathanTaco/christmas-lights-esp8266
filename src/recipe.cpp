@@ -5,19 +5,11 @@
 
 #include <utility>
 
+#include "scatter.h"
+
 namespace {
 
-// Everything here is computed from the clock alone, with no state between
-// frames. "Random" values come from hashing the number of a flake and the
-// number of its current flight.
-uint16_t hash(uint32_t a, uint32_t b, uint32_t salt) {
-  uint32_t x = a * 73856093u ^ b * 19349663u ^ (salt + 1) * 83492791u;
-  x ^= x >> 13;
-  x *= 0x5bd1e995u;
-  x ^= x >> 15;
-  return x;
-}
-
+// Everything here is computed from the clock alone, with no state between frames.
 struct Flight {
   uint32_t number;  // how many flights came before
   uint16_t part;    // 0..4095: how much of this one has passed
@@ -25,8 +17,8 @@ struct Flight {
 
 // Endless flights of roughly the given length; each item keeps its own rhythm.
 Flight flightOf(uint16_t item, uint32_t ms, uint32_t period) {
-  const uint32_t length = period * (192 + hash(item, 0, 1) % 128) / 256;
-  const uint32_t at = ms + hash(item, 0, 2) % length;
+  const uint32_t length = period * (192 + scatter(item, 0, 1) % 128) / 256;
+  const uint32_t at = ms + scatter(item, 0, 2) % length;
   return {at / length, static_cast<uint16_t>(at % length * 4096 / length)};
 }
 
@@ -43,6 +35,7 @@ class LayerPainter {
       case Pattern::Fireworks: fireworks(); break;
       case Pattern::Twinkle: twinkle(); break;
       case Pattern::Turns: turns(); break;
+      case Pattern::Flag: flag(); break;
       default: stripes(); break;
     }
   }
@@ -82,13 +75,13 @@ class LayerPainter {
     for (uint8_t k = 0; k < spec.amount; k++) {
       const Flight f = flightOf(k, ms, period);
       // The cone is wider below, so more flakes appear there.
-      const uint8_t from = max(hash(k, f.number, 3) & 255, hash(k, f.number, 4) & 255) * 200 / 255;
+      const uint8_t from = max(scatter(k, f.number, 3) & 255, scatter(k, f.number, 4) & 255) * 200 / 255;
       int16_t height = from + static_cast<int32_t>(f.part) * (255 + radius) / 4096;
       if (height > 255 + radius) continue;
-      const uint8_t sway = (sin8(f.part / 12 + hash(k, 0, 5)) - 128) / 10;
+      const uint8_t sway = (sin8(f.part / 12 + scatter(k, 0, 5)) - 128) / 10;
       const uint8_t fadeIn = min(255, f.part / 2);
       if (spec.reverse) height = 255 - height;
-      blob(hash(k, f.number, 6) + sway, height, radius, anyColor(hash(k, f.number, 7)), fadeIn);
+      blob(tree.visibleAngle(scatter(k, f.number, 6)) + sway, height, radius, anyColor(scatter(k, f.number, 7)), fadeIn);
     }
   }
 
@@ -101,9 +94,9 @@ class LayerPainter {
     CRGB colors[40];
     for (uint8_t c = 0; c < columns; c++) {
       const Flight f = flightOf(c, ms, period);
-      tops[c] = (hash(c, f.number, 3) & 255) * 80 / 255;
+      tops[c] = (scatter(c, f.number, 3) & 255) * 80 / 255;
       heads[c] = tops[c] + static_cast<int32_t>(f.part) * (255 + tail - tops[c]) / 4096;
-      colors[c] = anyColor(hash(c, f.number, 4));
+      colors[c] = anyColor(scatter(c, f.number, 4));
     }
     for (uint16_t i = 0; i < leds; i++) {
       const uint16_t place = tree.angle[i] * columns;
@@ -125,9 +118,9 @@ class LayerPainter {
     const int16_t thickness = max<int16_t>(tree.turnHeight(), 14);
     for (uint8_t k = 0; k < bursts; k++) {
       const Flight f = flightOf(k, ms, period);
-      const uint8_t angle = hash(k, f.number, 3);
-      const int16_t centre = 45 + (hash(k, f.number, 4) & 255) * 175 / 255;
-      const CRGB color = anyColor(hash(k, f.number, 5));
+      const uint8_t angle = tree.visibleAngle(scatter(k, f.number, 3));
+      const int16_t centre = 45 + (scatter(k, f.number, 4) & 255) * 175 / 255;
+      const CRGB color = anyColor(scatter(k, f.number, 5));
       const uint8_t opening = ease8InOutQuad(min(255, f.part / 10));
       const int16_t radius = (25 + spec.size * 3 / 2) * opening / 255;
       const uint8_t fade = f.part < 1200 ? 255 : 255 - (f.part - 1200) * 255 / 2896;
@@ -136,7 +129,7 @@ class LayerPainter {
         const int16_t off = abs(static_cast<int16_t>(distance) - radius);
         if (off < thickness) {
           light(i, color, scale8(255 - off * 255 / thickness, fade));
-        } else if (distance < radius && (hash(i, ms / 70, k) & 7) == 0) {
+        } else if (distance < radius && (scatter(i, ms / 70, k) & 7) == 0) {
           light(i, color, fade / 2);  // crackling sparks inside the ring
         }
       }
@@ -149,9 +142,9 @@ class LayerPainter {
     const uint16_t shine = 800 + spec.size * 32;
     for (uint16_t i = 0; i < leds; i++) {
       const Flight f = flightOf(i, ms, period);
-      if ((hash(i, f.number, 3) & 255) > share || f.part >= shine) continue;
+      if ((scatter(i, f.number, 3) & 255) > share || f.part >= shine) continue;
       const uint8_t wave = f.part * 255 / shine;
-      light(i, anyColor(hash(i, f.number, 4)), dim8_video(quadwave8(wave)));
+      light(i, anyColor(scatter(i, f.number, 4)), dim8_video(quadwave8(wave)));
     }
   }
 
@@ -199,7 +192,7 @@ class LayerPainter {
 
   static void shuffle(uint8_t *order, uint16_t start, uint32_t number) {
     for (uint8_t i = 0; i < DECK; i++) order[i] = i;
-    for (uint8_t i = DECK - 1; i > 0; i--) std::swap(order[i], order[hash(start + i, number, 8) % (i + 1)]);
+    for (uint8_t i = DECK - 1; i > 0; i--) std::swap(order[i], order[scatter(start + i, number, 8) % (i + 1)]);
   }
 
   static void deal(uint8_t *order, uint16_t start, uint32_t number, uint8_t share) {
@@ -219,7 +212,50 @@ class LayerPainter {
     }
   }
 
-  // Rings, sectors, diagonals, wire and fill are the same stripes along
+  // Blue and yellow light add up to white, which would draw a pale line between
+  // the stripes. A little shade in the middle keeps the border clean.
+  static CRGB mixColors(const CRGB &color, const CRGB &other, uint8_t mixed) {
+    if (color == other) return color;
+    CRGB result = blend(color, other, mixed);
+    return result.nscale8(255 - mixed * 5 / 4);
+  }
+
+  // Stripes across the tree that a wind makes wave. The borders swing up and down,
+  // and the folds catch the light on one side: that is what reads as cloth.
+  void flag() {
+    const uint8_t waves = min<uint8_t>(spec.amount, 8);
+    uint8_t shift = (ms % period) * 256 / period;
+    if (spec.reverse) shift = -shift;
+    const int16_t soft = max(tree.turnHeight() / 3, 4 + spec.smooth * 45 / 100);  // half of the blurred border
+    const uint8_t depth = min(205, 75 + spec.size * 15 / 10);
+    for (uint16_t i = 0; i < leds; i++) {
+      // Whole waves only, or there would be a seam behind the tree. The smaller
+      // wave runs at twice the pace and keeps the big one from looking mechanical.
+      const uint8_t big = tree.angle[i] * waves - shift;
+      const uint8_t small = tree.angle[i] * waves * 2 - shift * 2 + tree.height[i] / 2;
+      const int16_t swing = ((sin8(big) - 128) * 3 + (sin8(small) - 128)) / 4 * spec.size / 100 / 2;
+      // A cone has little room at the top. Half-way between equal heights and equal
+      // areas the stripes look the same width.
+      const int16_t height = (tree.height[i] + tree.height[i] * tree.height[i] / 255) / 2;
+      const int16_t at = constrain(height + swing, 0, 255);
+
+      const uint8_t stripe = at * spec.colorCount / 256;
+      const int16_t top = stripe * 256 / spec.colorCount;
+      const int16_t bottom = (stripe + 1) * 256 / spec.colorCount;
+      CRGB color = spec.colors[stripe];
+      uint8_t mixed = 0;  // 128 right on the border
+      if (stripe > 0 && at - top < soft) {
+        mixed = 128 - (at - top) * 127 / soft;
+        color = mixColors(color, spec.colors[stripe - 1], mixed);
+      } else if (stripe + 1 < spec.colorCount && bottom - at <= soft) {
+        mixed = 128 - (bottom - at) * 127 / soft;
+        color = mixColors(color, spec.colors[stripe + 1], mixed);
+      }
+      light(i, color, 255 - scale8(cos8(big), depth));
+    }
+  }
+
+  // Rings, sectors, diagonals, curtains, wire and fill are the same stripes along
   // different coordinates.
   void stripes() {
     const uint16_t repeats = spec.pattern == Pattern::Fill ? 1 : min<uint8_t>(spec.amount, 20);
@@ -231,6 +267,8 @@ class LayerPainter {
         case Pattern::Rings: place = tree.height[i] * 257; break;
         case Pattern::Carousel: place = tree.angle[i] * 256; break;
         case Pattern::Candy: place = tree.angle[i] * 256 + tree.height[i] * 400; break;
+        // Both ways from the front; the two halves meet behind the tree.
+        case Pattern::Curtain: place = min(abs(static_cast<int8_t>(tree.angle[i])), 127) * 516; break;
         case Pattern::Wire: place = static_cast<uint32_t>(i) * 65536 / leds; break;
         default: break;
       }

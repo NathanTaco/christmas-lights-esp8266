@@ -2,45 +2,151 @@
 
 #include <ESP8266WebServer.h>
 
+#include "clock.h"
 #include "effects.h"
+#include "firmware.h"
 #include "garland.h"
+#include "presets.h"
+#include "schedule.h"
 #include "web_page.h"
 
 namespace {
 
 ESP8266WebServer server(80);
 bool forgetRequested = false;
+bool updated = false;
+
+// Appends "name":value pairs to an open JSON object.
+class JsonFields {
+ public:
+  explicit JsonFields(String &json) : json(json) { json += '{'; }
+
+  void add(const char *name, long value) { raw(name, String(value)); }
+  void flag(const char *name, bool value) { raw(name, value ? "true" : "false"); }
+  void text(const char *name, const char *value) { raw(name, String('"') + value + '"'); }  // nothing to escape
+  void raw(const char *name, const String &value) {
+    if (json[json.length() - 1] != '{') json += ',';
+    json += '"';
+    json += name;
+    json += "\":";
+    json += value;
+  }
+
+ private:
+  String &json;
+};
+
+String favoritesOf(const Settings &s) {
+  String list = "[";
+  for (uint8_t id = 0; id < recipes::FIRST_ID + recipes::SLOTS; id++) {
+    if (!s.isFavorite(id)) continue;
+    if (list.length() > 1) list += ',';
+    list += String(id);
+  }
+  return list + ']';
+}
 
 void sendState() {
   const Settings &s = garland::state();
-  char json[320];
-  snprintf(json, sizeof(json),
-           "{\"on\":%s,\"mode\":%u,\"auto\":%s,\"sparkles\":%s,\"speed\":%u,\"brightness\":%u,"
-           "\"count\":%u,\"current\":%u,\"turns\":%u,\"seconds\":%u,\"wipe\":%u,\"wipeTime\":%u}",
-           s.on ? "true" : "false", s.mode, s.autoplay ? "true" : "false", s.sparkles ? "true" : "false",
-           s.speed, s.brightness, s.ledCount, s.maxMilliamps, s.turns, s.autoplaySeconds,
-           static_cast<unsigned>(s.wipe), s.wipeTenths);
+  char marks[Shape::MAX_MARKS * 8];
+  s.shape.printMarks(marks, sizeof(marks));
+  char wall[7];
+  snprintf(wall, sizeof(wall), "%02x%02x%02x", s.wallColor[0], s.wallColor[1], s.wallColor[2]);
+  const bool timeKnown = daytime::isKnown();
+
+  String json;
+  json.reserve(1250);
+  JsonFields fields(json);
+  fields.flag("on", s.on);
+  fields.add("mode", s.mode);
+  fields.flag("auto", s.autoplay);
+  fields.flag("sparkles", s.sparkles);
+  fields.add("speed", s.speed);
+  fields.add("brightness", s.brightness);
+  fields.add("count", s.ledCount);
+  fields.add("skipStart", s.skipStart);
+  fields.add("skipEnd", s.skipEnd);
+  fields.add("start", static_cast<long>(s.start));
+  fields.add("turns", s.shape.turns);
+  fields.text("marks", marks);
+  fields.add("mirror", s.shape.mirrored);
+  fields.add("left", s.shape.left);
+  fields.add("right", s.shape.right);
+  fields.add("back", s.backLevel);
+  fields.add("wall", s.wallLight);
+  fields.text("wallColor", wall);
+  fields.add("motion", static_cast<long>(s.motion));
+  fields.add("wipe", static_cast<long>(s.wipe));
+  fields.add("wipeTime", s.wipeTenths);
+  fields.add("seconds", s.autoplaySeconds);
+  fields.raw("favorites", favoritesOf(s));
+  fields.add("group", s.playGroup);
+  fields.add("current", s.maxMilliamps);
+  fields.add("warmth", s.warmth);
+  fields.add("powerUp", static_cast<long>(s.powerUp));
+  fields.add("schedule", s.schedule);
+  fields.add("sunset", s.atSunset);
+  fields.add("onAt", s.onMinute);
+  fields.add("offAt", s.offMinute);
+  fields.add("lat", s.latitude);
+  fields.add("lon", s.longitude);
+  fields.text("tz", s.timezone);
+  fields.add("newYear", s.newYear);
+  char sparkleColors[Sparkles::TEXT_BYTES];
+  s.sparkleLook.printColors(sparkleColors);
+  fields.text("sparkleColors", sparkleColors);
+  fields.add("sparkleTime", s.sparkleLook.lastsMs);
+  fields.add("sparkleAmount", s.sparkleLook.amount);
+  fields.add("sparkleLevel", s.sparkleLook.level);
+  // What the garland knows by itself.
+  fields.add("windings", effects::geometry().turns);
+  fields.add("now", timeKnown ? daytime::now().minute : -1);
+  fields.add("onToday", schedule::onMinute());
+  fields.add("sleep", schedule::sleepMinutes());
+  fields.add("allowed", garland::allowedPercent());
+  fields.flag("password", firmware::hasPassword());
+  fields.text("version", firmware::VERSION);
+  fields.add("heap", ESP.getFreeHeap());
+  fields.add("fps", FastLED.getFPS());
+  json += '}';
   server.sendHeader("Cache-Control", "no-store");
   server.send(200, "application/json", json);
 }
 
-void sendEffects() {
-  String json;
-  json.reserve(5000);
-  json += '[';
-  for (uint8_t i = 0; i < effects::COUNT; i++) {
-    const effects::Info &effect = effects::LIST[i];
+// "layers":["...","..."]
+String layersOf(const Recipe &recipe) {
+  String json = "\"layers\":[";
+  for (uint8_t i = 0; i < recipe.layerCount; i++) {
+    char text[80];
+    recipe.layers[i].print(text, sizeof(text));
     if (i) json += ',';
+    json += '"';
+    json += text;
+    json += '"';
+  }
+  return json + ']';
+}
+
+// Goes out effect by effect: all of it at once would take a third of the free memory.
+void sendEffects() {
+  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  server.send(200, "application/json", "[");
+  for (uint8_t i = 0; i < effects::COUNT; i++) {
+    const effects::Info effect = effects::info(i);
+    String json = i ? "," : "";
     json += "{\"id\":";
     json += String(effect.id);
     json += ",\"group\":\"";
     json += effect.group;
     json += "\",\"name\":\"";
     json += effect.name;
-    json += "\"}";
+    json += '"';
+    if (presets::isPreset(effect.id)) json += ',' + layersOf(presets::get(effect.id));
+    json += '}';
+    server.sendContent(json);
   }
-  json += ']';
-  server.send(200, "application/json", json);
+  server.sendContent("]");
+  server.sendContent("");
 }
 
 void sendRecipes() {
@@ -55,16 +161,9 @@ void sendRecipes() {
     json += String(id);
     json += ",\"name\":\"";
     json += recipe->name;  // cleaned by readRecipe()
-    json += "\",\"layers\":[";
-    for (uint8_t i = 0; i < recipe->layerCount; i++) {
-      char text[80];
-      recipe->layers[i].print(text, sizeof(text));
-      if (i) json += ',';
-      json += '"';
-      json += text;
-      json += '"';
-    }
-    json += "]}";
+    json += "\",";
+    json += layersOf(*recipe);
+    json += '}';
   }
   json += ']';
   server.sendHeader("Cache-Control", "no-store");
@@ -133,8 +232,9 @@ struct Field {
   bool read() {
     if (!server.hasArg(name)) return true;
     const String text = server.arg(name);
-    if (text.length() == 0 || text.length() > 6) return false;
-    for (size_t i = 0; i < text.length(); i++) {
+    const size_t first = low < 0 && text[0] == '-' ? 1 : 0;
+    if (text.length() == first || text.length() > 6) return false;
+    for (size_t i = first; i < text.length(); i++) {
       if (text[i] < '0' || text[i] > '9') return false;
     }
     present = true;
@@ -143,45 +243,172 @@ struct Field {
   }
 };
 
+// Reads one numeric field into a setting; the first bad one is remembered.
+class SettingsReader {
+ public:
+  template <typename T>
+  void number(const char *name, long low, long high, T &target) {
+    Field field(name, low, high);
+    if (!field.read()) {
+      if (!wrong) wrong = name;
+    } else if (field.present) {
+      target = static_cast<T>(field.value);
+    }
+  }
+
+  template <typename Read>
+  void text(const char *name, Read read) {
+    if (server.hasArg(name) && !read(server.arg(name)) && !wrong) wrong = name;
+  }
+
+  const char *wrong = nullptr;
+};
+
+bool readColor(const String &text, uint8_t *color) {
+  if (text.length() != 6) return false;
+  for (size_t i = 0; i < 6; i++) {
+    if (!isxdigit(static_cast<unsigned char>(text[i]))) return false;
+  }
+  const uint32_t rgb = strtoul(text.c_str(), nullptr, 16);
+  color[0] = rgb >> 16;
+  color[1] = rgb >> 8;
+  color[2] = rgb;
+  return true;
+}
+
+bool readFavorites(const String &text, Settings &s) {
+  memset(s.favorites, 0, sizeof(s.favorites));
+  const char *at = text.c_str();
+  while (*at) {
+    char *end;
+    if (*at < '0' || *at > '9') return false;
+    const long id = strtol(at, &end, 10);
+    if (id >= recipes::FIRST_ID + recipes::SLOTS || (*end && *end != ',')) return false;
+    s.setFavorite(id, true);
+    at = *end ? end + 1 : end;
+  }
+  return true;
+}
+
 void changeState() {
   Field on("on", 0, 1);
   Field mode("mode", 0, 255);
   Field autoplay("auto", 0, 1);
-  Field sparkles("sparkles", 0, 1);
-  Field speed("speed", MIN_SPEED, MAX_SPEED);
-  Field brightness("brightness", 1, 100);
-  Field count("count", MIN_LEDS, MAX_LEDS);
-  Field current("current", MIN_MILLIAMPS, MAX_MILLIAMPS);
-  Field turns("turns", MIN_TURNS, MAX_TURNS);
-  Field seconds("seconds", MIN_AUTOPLAY_SECONDS, MAX_AUTOPLAY_SECONDS);
-  Field wipe("wipe", 0, static_cast<long>(Wipe::Count) - 1);
-  Field wipeTime("wipeTime", 0, MAX_WIPE_TENTHS);
+  Field sleep("sleep", 0, MAX_SLEEP_MINUTES);
+  Settings next = garland::state();
 
   // Check everything first, so that a bad request changes nothing.
-  for (Field *field : {&on, &mode, &autoplay, &sparkles, &speed, &brightness, &count, &current, &turns, &seconds,
-                       &wipe, &wipeTime}) {
-    if (!field->read() || (field == &mode && mode.present && !effects::exists(mode.value))) {
-      sendError(field->name);
-      return;
-    }
+  for (Field *field : {&on, &mode, &autoplay, &sleep}) {
+    if (!field->read()) return sendError(field->name);
   }
+  if (mode.present && !effects::exists(mode.value)) return sendError("mode");
 
-  const Settings &s = garland::state();
-  if (count.present || turns.present) {
-    garland::setShape(count.present ? count.value : s.ledCount, turns.present ? turns.value : s.turns);
-  }
-  if (seconds.present || wipe.present || wipeTime.present) {
-    garland::setAutoplayTiming(seconds.present ? seconds.value : s.autoplaySeconds,
-                               wipeTime.present ? wipeTime.value : s.wipeTenths,
-                               wipe.present ? static_cast<Wipe>(wipe.value) : s.wipe);
-  }
-  if (current.present) garland::setMaxMilliamps(current.value);
-  if (brightness.present) garland::setBrightness(brightness.value);
-  if (speed.present) garland::setSpeed(speed.value);
-  if (sparkles.present) garland::setSparkles(sparkles.value);
+  SettingsReader read;
+  read.number("sparkles", 0, 1, next.sparkles);
+  read.number("speed", MIN_SPEED, MAX_SPEED, next.speed);
+  read.number("brightness", 1, 100, next.brightness);
+  read.number("count", MIN_LEDS, MAX_LEDS, next.ledCount);
+  read.number("skipStart", 0, MAX_LEDS, next.skipStart);
+  read.number("skipEnd", 0, MAX_LEDS, next.skipEnd);
+  read.number("start", 0, static_cast<long>(WireStart::Count) - 1, next.start);
+  read.number("turns", MIN_TURNS, MAX_TURNS, next.shape.turns);
+  read.text("marks", [&](const String &text) { return next.shape.parseMarks(text.c_str()); });
+  read.number("mirror", 0, 1, next.shape.mirrored);
+  read.number("left", 0, Shape::ALL_ROUND, next.shape.left);
+  read.number("right", 0, Shape::ALL_ROUND, next.shape.right);
+  read.number("back", 0, 100, next.backLevel);
+  read.number("wall", 0, 1, next.wallLight);
+  read.text("wallColor", [&](const String &text) { return readColor(text, next.wallColor); });
+  read.number("motion", 0, static_cast<long>(Motion::Count) - 1, next.motion);
+  read.number("wipe", 0, static_cast<long>(Wipe::Count) - 1, next.wipe);
+  read.number("wipeTime", 0, MAX_WIPE_TENTHS, next.wipeTenths);
+  read.number("seconds", MIN_AUTOPLAY_SECONDS, MAX_AUTOPLAY_SECONDS, next.autoplaySeconds);
+  read.text("favorites", [&](const String &text) { return readFavorites(text, next); });
+  read.number("group", 0, effects::OWN_GROUP, next.playGroup);
+  read.number("current", MIN_MILLIAMPS, MAX_MILLIAMPS, next.maxMilliamps);
+  read.number("warmth", 0, 100, next.warmth);
+  read.number("powerUp", 0, static_cast<long>(PowerUp::Count) - 1, next.powerUp);
+  read.number("schedule", 0, 1, next.schedule);
+  read.number("sunset", 0, 1, next.atSunset);
+  read.number("onAt", 0, 24 * 60 - 1, next.onMinute);
+  read.number("offAt", 0, 24 * 60 - 1, next.offMinute);
+  read.number("lat", -900, 900, next.latitude);
+  read.number("lon", -1800, 1800, next.longitude);
+  read.text("tz", [&](const String &text) {
+    if (text.length() >= sizeof(next.timezone)) return false;
+    strcpy(next.timezone, text.c_str());
+    return true;  // configure() checks the letters
+  });
+  read.number("newYear", 0, 1, next.newYear);
+  read.text("sparkleColors", [&](const String &text) { return next.sparkleLook.parseColors(text.c_str()); });
+  read.number("sparkleTime", MIN_SPARKLE_MS, MAX_SPARKLE_MS, next.sparkleLook.lastsMs);
+  read.number("sparkleAmount", 1, 100, next.sparkleLook.amount);
+  read.number("sparkleLevel", MIN_SPARKLE_LEVEL, 100, next.sparkleLook.level);
+  if (read.wrong) return sendError(read.wrong);
+  if (!garland::configure(next)) return sendError("settings");
+
   if (mode.present) garland::setMode(mode.value);
   if (autoplay.present) garland::setAutoplay(autoplay.value);
   if (on.present) garland::setPower(on.value);
+  if (sleep.present) schedule::setSleep(sleep.value);
+  sendState();
+}
+
+// Pictures for setting up: lamp=<number on the wire> with hints=<number,...>, or
+// what=part | colors | white | countdown | off.
+void changeShow() {
+  if (server.hasArg("lamp")) {
+    Field lamp("lamp", 0, MAX_LEDS - 1);
+    if (!lamp.read()) return sendError("lamp");
+    uint16_t hints[garland::MAX_HINTS];
+    uint8_t count = 0;
+    const String text = server.arg("hints");
+    const char *at = text.c_str();
+    while (*at && count < garland::MAX_HINTS) {
+      char *end;
+      hints[count++] = min<unsigned long>(strtoul(at, &end, 10), MAX_LEDS - 1);
+      if (end == at || (*end && *end != ',')) return sendError("hints");
+      at = *end ? end + 1 : end;
+    }
+    garland::showLamp(lamp.value, hints, count);
+  } else {
+    const String what = server.arg("what");
+    if (what == "part") garland::showVisiblePart();
+    else if (what == "colors") garland::showColors();
+    else if (what == "white") garland::showWhite();
+    else if (what == "countdown") garland::showCountdown();
+    else if (what == "off") garland::endShow();
+    else return sendError("what");
+  }
+  server.send(200, "application/json", "{}");
+}
+
+void receiveFirmware() {
+  HTTPUpload &upload = server.upload();
+  switch (upload.status) {
+    case UPLOAD_FILE_START:
+      firmware::start(server.header("X-Password"), server.header("X-Size").toInt());
+      break;
+    case UPLOAD_FILE_WRITE: firmware::write(upload.buf, upload.currentSize); break;
+    case UPLOAD_FILE_ABORTED: firmware::finish(); break;
+    default: break;
+  }
+}
+
+void finishFirmware() {
+  const char *problem = firmware::finish();
+  if (problem) {
+    server.send(strcmp(problem, "password") == 0 ? 403 : 400, "application/json",
+                String("{\"error\":\"") + problem + "\"}");
+    return;
+  }
+  server.send(200, "application/json", "{}");
+  garland::goDark();
+  updated = true;
+}
+
+void changePassword() {
+  if (!firmware::setPassword(server.arg("old"), server.arg("new"))) return sendError("password");
   sendState();
 }
 
@@ -202,16 +429,22 @@ void begin() {
   server.on("/api/recipes", HTTP_POST, saveRecipe);
   server.on("/api/recipes/remove", HTTP_POST, removeRecipe);
   server.on("/api/draft", HTTP_POST, showDraft);
+  server.on("/api/show", HTTP_POST, changeShow);
+  server.on("/api/password", HTTP_POST, changePassword);
+  server.on("/api/update", HTTP_POST, finishFirmware, receiveFirmware);
   server.on("/api/wifi/forget", HTTP_POST, [] {
     server.send(200, "application/json", "{}");
     forgetRequested = true;
   });
   server.onNotFound([] { server.send(404, "text/plain", "Not found"); });
+  server.collectHeaders("X-Password", "X-Size");
   server.begin();
 }
 
 void tick() { server.handleClient(); }
 
 bool wifiForgetRequested() { return forgetRequested; }
+
+bool restartRequested() { return updated; }
 
 }  // namespace web

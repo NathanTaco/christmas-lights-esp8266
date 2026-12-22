@@ -3,8 +3,8 @@
 #include <FastLED.h>
 
 // ---- Wiring (GPIO numbers) -------------------------------------------------
-// D5 and D6 are the same GPIOs on NodeMCU and on the D1 boards, and neither of
-// them affects how the chip boots.
+// D5 and D6 are the same GPIOs on NodeMCU and on the D1 boards, where D13 and D12
+// are second names for them. Neither affects how the chip boots.
 constexpr uint8_t LED_PIN = 14;     // D5 -> resistor 220-470 Ohm -> DIN of the strip
 constexpr uint8_t BUTTON_PIN = 12;  // D6 -> button -> GND (optional)
 
@@ -24,6 +24,10 @@ constexpr uint8_t MAX_TURNS = 40;
 constexpr uint16_t MIN_AUTOPLAY_SECONDS = 5;
 constexpr uint16_t MAX_AUTOPLAY_SECONDS = 3600;
 constexpr uint16_t MAX_WIPE_TENTHS = 150;
+constexpr uint16_t MAX_SLEEP_MINUTES = 12 * 60;
+constexpr uint16_t MIN_SPARKLE_MS = 30;  // one frame
+constexpr uint16_t MAX_SPARKLE_MS = 3000;
+constexpr uint8_t MIN_SPARKLE_LEVEL = 5;
 
 // ---- Behaviour -------------------------------------------------------------
 constexpr uint16_t MANUAL_WIPE_MS = 900;      // quick change after a tap in the browser

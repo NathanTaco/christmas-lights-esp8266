@@ -5,7 +5,7 @@
 // An effect made in the browser: up to three layers, the brightest one wins on
 // every light.
 
-enum class Pattern : uint8_t { Snow, Icicles, Fireworks, Twinkle, Rings, Carousel, Candy, Wire, Fill, Turns, Count };
+enum class Pattern : uint8_t { Snow, Icicles, Fireworks, Twinkle, Rings, Carousel, Candy, Wire, Fill, Turns, Curtain, Flag, Count };
 
 struct LayerSpec {
   static constexpr uint8_t MAX_COLORS = 6;
@@ -24,6 +24,9 @@ struct LayerSpec {
   // a second to light up and to go out, period is the time in between, amount is
   // the share of the lights in steps of 5 %, reverse = the next share starts
   // while this one goes out instead of after it.
+
+  // Pattern::Flag: the colours are its stripes from the top down, size is the height
+  // of the waves, amount their number around the tree, smooth the softness of the borders.
 
   // Text form: "pattern,reverse,smooth,size,amount,level,period,RRGGBB[,RRGGBB...]".
   bool parse(const char *text);

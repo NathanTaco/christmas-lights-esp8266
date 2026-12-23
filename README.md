@@ -27,6 +27,7 @@ platformio.ini   which board to build for, one line
 | [Hardware](docs/hardware.md) | parts, wiring for both boards, how to feed 350 lights, cable cross-sections, fuses |
 | [Setting up the lights](docs/lights.md) | number, colors, chip, current, finding a dead one, more than 350 |
 | [Winding the tree](docs/winding.md) | from the top down or from the foot up, how many turns, where the cables, the board and the supply go |
+| [Calibration](docs/calibration.md) | test pictures after winding: strings, levels, sides, a video of every light |
 | [Getting started](docs/getting-started.md) | choose the board, flash it, join the Wi-Fi, show the garland where the front of the tree is |
 | [Update over Wi-Fi](docs/getting-started.md#6-update-over-wi-fi) | new firmware without taking the board off the tree |
 | [User guide](docs/user-guide.md) | every screen of the page and what each setting does |
@@ -126,7 +127,7 @@ tools/update.sh
 
 | | |
 |---|---|
-| Version | 2.4 |
+| Version | 2.5 |
 | ESP8266 | runs on a real tree with 350 lights at 30–32 frames a second |
 | ESP32 | runs with 350 lights at about 60 frames a second |
 | Languages of the page | English, Russian |

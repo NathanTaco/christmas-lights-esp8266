@@ -360,8 +360,38 @@ void changeState() {
   sendState();
 }
 
+// what=solid with color, strings with size, string with size and number, film with size
+// and step, levels, sides. Answers with the name of the wrong field, or with nullptr.
+const char *showCalibration(const String &what) {
+  using calibration::Picture;
+  calibration::Test test;
+  if (what == "solid") test.picture = Picture::Solid;
+  else if (what == "strings") test.picture = Picture::Strings;
+  else if (what == "string") test.picture = Picture::OneString;
+  else if (what == "film") test.picture = Picture::Film;
+  else if (what == "levels") test.picture = Picture::Levels;
+  else if (what == "sides") test.picture = Picture::Sides;
+  else return "what";
+
+  Field size("size", calibration::MIN_SIZE, MAX_LEDS), number("number", 0, MAX_LEDS / calibration::MIN_SIZE - 1),
+      step("step", calibration::MIN_STEP_MS, calibration::MAX_STEP_MS);
+  for (Field *field : {&size, &number, &step}) {
+    if (!field->read()) return field->name;
+  }
+  if (size.present) test.size = size.value;
+  if (number.present) test.number = number.value;
+  if (step.present) test.stepMs = step.value;
+  if (server.hasArg("color")) {
+    uint8_t color[3];
+    if (!readColor(server.arg("color"), color)) return "color";
+    test.color = CRGB(color[0], color[1], color[2]);
+  }
+  garland::showCalibration(test);
+  return nullptr;
+}
+
 // Pictures for setting up: lamp=<number on the wire> with hints=<number,...>, or
-// what=part | colors | white | countdown | off.
+// what=part | colors | white | countdown | off, or one of the calibration.
 void changeShow() {
   if (server.hasArg("lamp")) {
     Field lamp("lamp", 0, MAX_LEDS - 1);
@@ -384,7 +414,7 @@ void changeShow() {
     else if (what == "white") garland::showWhite();
     else if (what == "countdown") garland::showCountdown();
     else if (what == "off") garland::endShow();
-    else return sendError("what");
+    else if (const char *wrong = showCalibration(what)) return sendError(wrong);
   }
   server.send(200, "application/json", "{}");
 }

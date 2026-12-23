@@ -9,9 +9,10 @@
 
 namespace {
 
-enum class Show : uint8_t { None, Lamp, VisiblePart, Colors, White, Countdown };
+enum class Show : uint8_t { None, Lamp, VisiblePart, Colors, White, Countdown, Calibration };
 
 constexpr uint32_t SHOW_TIMEOUT_MS = 90000;
+constexpr uint32_t CALIBRATION_MS = 10 * 60000;  // time to walk around the tree with a camera
 constexpr int32_t REHEARSAL_MS = 13000;  // three seconds of gold, then the numbers
 constexpr int32_t REHEARSAL_END_MS = -15000;
 
@@ -26,17 +27,20 @@ uint32_t showStartedAt = 0;
 uint16_t lamp = 0;
 uint16_t hints[garland::MAX_HINTS];
 uint8_t hintCount = 0;
+calibration::Test test;
 
 // As often as the board can afford, but never more than about 60 frames a second.
 uint32_t frameMs() { return max<uint32_t>(16, now.ledCount * FRAME_US_PER_LED / 1000); }
+
+// The eye sees half the light as much more than half: square the percentage.
+uint16_t brightnessScale() { return max<uint32_t>(3, now.brightness * now.brightness * 255UL / 10000) + 1; }
 
 // At low brightness a channel has only a few levels left, and lights that fade
 // together would all step at the same moment. Here every light rounds at a
 // threshold of its own, so the steps spread out and the whole looks smooth.
 // FastLED could do this over time, but 30 frames a second would flicker.
 void applyBrightness() {
-  // The eye sees half the light as much more than half: square the percentage.
-  const uint16_t scale = max<uint32_t>(3, now.brightness * now.brightness * 255UL / 10000) + 1;
+  const uint16_t scale = brightnessScale();
   const uint8_t tint[3] = {255, static_cast<uint8_t>(255 - now.warmth * 105 / 100),
                            static_cast<uint8_t>(255 - now.warmth * 185 / 100)};
   const bool nightBlue = NIGHT_BLUE_BACKGROUND && now.mode < presets::FIRST_ID;
@@ -113,6 +117,16 @@ void applyLook() {
   FastLED.setMaxPowerInVoltsAndMilliamps(SUPPLY_VOLTS, now.maxMilliamps);
 }
 
+// Straight on the wire, so that a wrong setting of the tree cannot bend the picture.
+void drawOnWire(uint32_t elapsed) {
+  const uint16_t scale = brightnessScale();
+  for (uint16_t i = 0; i < now.ledCount; i++) {
+    leds[i] = calibration::onWire(test, i, now.ledCount, elapsed);
+    for (uint8_t c = 0; c < 3; c++) leds[i].raw[c] = leds[i].raw[c] * scale >> 8;
+  }
+  FastLED.show();
+}
+
 void drawShow(uint32_t elapsed) {
   switch (show) {
     case Show::Lamp:
@@ -136,6 +150,10 @@ void drawShow(uint32_t elapsed) {
     case Show::Countdown:
       newyear::render(frame, now.shape.leds, effects::geometry(), REHEARSAL_MS - static_cast<int32_t>(elapsed));
       break;
+    case Show::Calibration:
+      if (calibration::isOnWire(test.picture)) return drawOnWire(elapsed);
+      calibration::onTree(test, frame, now.shape.leds, effects::geometry());
+      break;
     case Show::None: break;
   }
   applyBrightness();
@@ -143,8 +161,9 @@ void drawShow(uint32_t elapsed) {
 }
 
 bool isShowOver(uint32_t elapsed) {
-  return show == Show::Countdown ? elapsed > static_cast<uint32_t>(REHEARSAL_MS - REHEARSAL_END_MS)
-                                 : elapsed > SHOW_TIMEOUT_MS;
+  if (show == Show::Countdown) return elapsed > static_cast<uint32_t>(REHEARSAL_MS - REHEARSAL_END_MS);
+  if (show != Show::Calibration) return elapsed > SHOW_TIMEOUT_MS;
+  return elapsed > (test.picture == calibration::Picture::Film ? calibration::filmMs(test, now.ledCount) : CALIBRATION_MS);
 }
 
 }  // namespace
@@ -298,6 +317,10 @@ void showVisiblePart() { start(Show::VisiblePart); }
 void showColors() { start(Show::Colors); }
 void showWhite() { start(Show::White); }
 void showCountdown() { start(Show::Countdown); }
+void showCalibration(const calibration::Test &wanted) {
+  test = wanted;
+  start(Show::Calibration);
+}
 void endShow() { show = Show::None; }
 
 void goDark() {

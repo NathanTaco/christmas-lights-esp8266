@@ -29,6 +29,7 @@ flowchart TB
     schedule["schedule.cpp<br/>on, off, sleep timer"]
     clock["clock.cpp<br/>time, sunset"]
     newyear["newyear.cpp<br/>countdown"]
+    calibration["calibration.cpp<br/>test pictures"]
     effects["effects.cpp<br/>built-in effects, speed,<br/>transitions, sparkles"]
     recipes["recipes.cpp, presets.cpp<br/>own effects, countries"]
     recipe["recipe.cpp<br/>patterns of the builder"]
@@ -42,8 +43,9 @@ flowchart TB
     web --> garland & firmware
     schedule <--> garland
     schedule --> clock
-    garland --> newyear & effects & settings
+    garland --> newyear & calibration & effects & settings
     newyear --> recipe
+    calibration --> geometry
     effects --> geometry & recipes
     recipes --> recipe
     recipe --> geometry
@@ -285,7 +287,7 @@ behind `#if defined(ESP32)`.
 | | ESP8266 | ESP32 |
 |---|---|---|
 | Strip output | by the processor, interrupts off | by the RMT hardware, with a buffer of four memory blocks |
-| Program, version 2.4 | 546 KB of 1044 KB, 52 % | 1094 KB of 1966 KB, 56 % |
+| Program, version 2.5 | 551 KB of 1044 KB, 53 % | 1099 KB of 1966 KB, 56 % |
 | Memory taken at build time | 44 of 82 KB, 53 % | 58 of 328 KB, 18 % |
 | Why that program limit | the chip maps 1 MB of flash at a time, however large it is | two copies side by side in the partition table |
 | Tested | on the tree: 350 lights, 30–32 frames a second, 29–30 KB of memory free | 350 lights, about 60 frames a second, 216 KB of memory free |

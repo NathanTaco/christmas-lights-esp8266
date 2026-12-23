@@ -1,4 +1,5 @@
 // The browser's way into the firmware's effects, see web/index.html.
+#include "calibration.h"
 #include "effects.h"
 #include "newyear.h"
 #include "recipes.h"
@@ -74,6 +75,23 @@ API void sparkle(int lastsMs, int amount, int level) {
 }
 API CRGB *countdown(int msLeft) {
   newyear::render(out, shape.leds, effects::geometry(), msLeft);
+  return out;
+}
+// The same picture as on the garland. Lights hidden at the ends are on the wire, but not on the drawn tree.
+API CRGB *calibrate(int picture, unsigned rgb, int size, int number, int stepMs, int elapsed, int count, int skipStart, int fromFoot) {
+  calibration::Test test;
+  test.picture = static_cast<calibration::Picture>(picture);
+  test.color = CRGB(rgb);
+  test.size = size;
+  test.number = number;
+  test.stepMs = stepMs;
+  if (calibration::isOnWire(test.picture)) {
+    for (int i = 0; i < shape.leds; i++) {
+      out[i] = calibration::onWire(test, skipStart + (fromFoot ? shape.leds - 1 - i : i), count, elapsed);
+    }
+  } else {
+    calibration::onTree(test, out, shape.leds, effects::geometry());
+  }
   return out;
 }
 API int next(int mode, int step) { return effects::neighbour(mode, step); }

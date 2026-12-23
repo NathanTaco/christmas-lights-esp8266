@@ -89,7 +89,7 @@ Open *Settings*, the button with two sliders at the bottom right.
 | **Power and color → Current limit** | 60 % of what the supply gives, or more once you [know your lights](lights.md#current). It starts at 2000 mA, which looks dim |
 | **Tree: front and back → Lights** | how many lights are on the wire, if fewer than 350 |
 
-Then run *Settings → Light check → Cycle all colors*. It has to show red, green, blue and white in turn. If the order is
+Then run *Settings → Calibration → Cycle all colors*. It has to show red, green, blue and white in turn. If the order is
 different, or the lights have another chip: [Setting up the lights](lights.md#check-every-color).
 
 ## 5. Show it the front of the tree

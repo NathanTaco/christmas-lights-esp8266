@@ -44,7 +44,7 @@ The table takes the tree for an even cone. A real one bulges here and there: [ho
 
 ## Before you start
 
-1. **Test the garland on the floor**: *Settings → Light check → Cycle all colors*. A dead light is easy to replace now. Keep the starting
+1. **Test the garland on the floor**: *Settings → Calibration → Cycle all colors*. A dead light is easy to replace now. Keep the starting
    limit of 2 A while it lies in a heap: at full white it gets hot.
 2. **Find light 1**, the one wired to the board. Its contact says **DIN**; arrows, where they are printed, point away from the board. The other end is
    the far end, light 350.
@@ -210,5 +210,6 @@ Connect the cables first, then the board, and only then the supply.
 1. Set *Start of the garland* and the hidden lights, as above.
 2. Enter the [current limit](lights.md#current).
 3. Run the [wizard](getting-started.md#5-show-it-the-front-of-the-tree). It finds the front and counts the turns.
-4. *Power and color → Show white on the tree*. If a part looks yellow, it needs power closer by.
-5. *Schedule and New Year → Show the countdown now*. If the numbers are readable, everything is in its place.
+4. Go through the [calibration](calibration.md): are the strings at the right heights, are the levels level?
+5. *Power and color → Show white on the tree*. If a part looks yellow, it needs power closer by.
+6. *Schedule and New Year → Show the countdown now*. If the numbers are readable, everything is in its place.

@@ -44,7 +44,7 @@ What is on the page works at once. What is in `src/config.h` needs a build and a
   effects are laid out over the others.
 - **Start of the garland** says whether the light next to the board is at the top or at the foot.
 
-Not sure how many there are? Enter 350 and use [Light check](#find-one-light): the last number that lights up is the answer.
+Not sure how many there are? Enter 350 and use [One light](#find-one-light): the last number that lights up is the answer.
 
 > [!NOTE]
 > Changing any of these drops the front that the wizard found, because the lights have moved. Set them first, then run it.
@@ -53,7 +53,7 @@ Not sure how many there are? Enter 350 and use [Light check](#find-one-light): t
 
 ## Check every color
 
-*Settings → Light check → Cycle all colors* shows red, green, blue and white, a second and a half each.
+*Settings → Calibration → Cycle all colors* shows red, green, blue and white, a second and a half each.
 
 ![The tree in red, green, blue and white](images/light-colors.webp)
 
@@ -80,15 +80,15 @@ This works while the firmware is still set to `RGB`. After a change look again: 
 
 ## Find one light
 
-<img src="images/light-one.webp" alt="One lit lamp on a dark tree" width="200" align="right"> <img src="images/panel-check.webp" alt="Light check: arrows, a number, Cycle all colors" width="300">
+<img src="images/light-one.webp" alt="One lit lamp on a dark tree" width="200" align="right">
 
-Type a number or walk with the arrows; hold one to run. Number 1 is the light next to the board. It works even when the
+*Settings → Calibration → One light.* Type a number or walk with the arrows; hold one to run. Number 1 is the light next to the board. It works even when the
 garland is off, and always at full light.
 
 - **Dead from some light on?** The last working one, the one after it, or the joint between them is at fault: each light passes the
   data on to the next.
 - **A single dark one, the rest fine?** That light is broken inside but still passes the data on. It can stay.
-- **Where does a power cable go?** Light 51, 101, 151, and so on.
+- **Where does a power cable go?** Light 51, 101, 151, and so on. *Strings* on the same screen shows [all of them at once](calibration.md#strings).
 
 <br clear="right">
 

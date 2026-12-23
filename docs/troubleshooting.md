@@ -4,7 +4,7 @@ Two quick checks tell most problems apart:
 
 1. **Does the page open?** Then the board, its power and the Wi-Fi are fine, and the question is between the board and
    the lights.
-2. ***Settings → Light check → Cycle all colors.*** Red, green, blue and white in turn show whether data and power reach
+2. ***Settings → Calibration → Cycle all colors.*** Red, green, blue and white in turn show whether data and power reach
    every light.
 
 ## Lights
@@ -16,7 +16,7 @@ Two quick checks tell most problems apart:
 | Red and green are swapped | the lights expect another order | `LED_COLOR_ORDER` in `src/config.h`, [how to find the right one](lights.md#check-every-color) |
 | The far end is yellow or red on white | voltage drop | bring power to more points, [every 50 lights](hardware.md#feeding-the-garland) |
 | Everything is dim | the current limit | *Power and color* says whether it is cutting the light. Raise it, if the supply allows |
-| Part of the garland is dark | fewer lights set than there are, hidden ones, or a dead light | check *Lights* and *Hidden* in *Tree: front and back*; find the last working light with *Light check*. The one after it, or the joint between them, is at fault |
+| Part of the garland is dark | fewer lights set than there are, hidden ones, or a dead light | check *Lights* and *Hidden* in *Tree: front and back*; find the last working light with *Calibration*. The one after it, or the joint between them, is at fault |
 | The picture runs the wrong way or looks torn | the sides changed: the garland was rewound or the tree turned | run [Set up the sides](getting-started.md#5-show-it-the-front-of-the-tree) again |
 | The board restarts at bright effects | the supply sags | lower the limit, use thicker cables or a stronger supply |
 | The blue LED on a D1 board flickers | it shares the pin with the garland | nothing, this is normal |

@@ -5,7 +5,7 @@ can have it open at the same time.
 
 - [Home screen](#home-screen)
 - [Groups of effects](#groups-of-effects)
-- [Settings](#settings): [sides](#tree-front-and-back) · [show](#show-and-transitions) · [sparkles](#sparkles) · [schedule](#schedule-and-new-year) · [power](#power-and-color) · [light check](#light-check) · [backup](#backup-updates-and-wi-fi) · [language](#language)
+- [Settings](#settings): [sides](#tree-front-and-back) · [calibration](#calibration) · [show](#show-and-transitions) · [sparkles](#sparkles) · [schedule](#schedule-and-new-year) · [power](#power-and-color) · [backup](#backup-updates-and-wi-fi) · [language](#language)
 - [The button on the board](#the-button-on-the-board)
 - [What survives a power cut](#what-survives-a-power-cut)
 
@@ -91,6 +91,22 @@ once; there is no *Save* button to forget.
 
 <br clear="right">
 
+### Calibration
+
+<img src="images/panel-check.webp" alt="Calibration: all strings in different colors" width="300" align="right">
+
+Test pictures that show how the garland really hangs:
+
+- **Whole garland** in one color, or all colors in turn
+- **Strings**: every string of 50 lights in its own color, or one string alone
+- **One light** by its number, counted along the wire from the board. Hold an arrow to run quickly
+- **Every light in turn, for a video**: where each one hangs
+- **Levels and sides**: do the settings of the tree fit?
+
+How to read them, and what to do when something is off: [Calibration](calibration.md).
+
+<br clear="right">
+
 ### Show and transitions
 
 <img src="images/panel-show.webp" alt="Settings of the show" width="300" align="right">
@@ -162,14 +178,6 @@ The end of the year as the rehearsal shows it:
 How to choose the limit: [Setting up the lights](lights.md#current).
 
 <br clear="right">
-
-### Light check
-
-<img src="images/panel-check.webp" alt="Light check: a light number with arrows and a button to cycle colors" width="300">
-
-Lights a single lamp by its number, counted along the wire from the board. Hold an arrow to run quickly. Good for
-finding a dead light or the point to bring power to. *Cycle all colors* shows red, green, blue and white in turn. What to make of
-it: [Setting up the lights](lights.md#check-every-color).
 
 ### Backup, updates and Wi-Fi
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "calibration.h"
 #include "recipes.h"
 #include "settings.h"
 
@@ -36,6 +37,7 @@ void showVisiblePart();
 void showColors();  // red, green, blue and white in turn
 void showWhite();
 void showCountdown();  // the last seconds of the year, as a rehearsal
+void showCalibration(const calibration::Test &test);
 void endShow();
 
 void goDark();  // for as long as the chip is busy with something else

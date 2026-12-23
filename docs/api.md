@@ -116,7 +116,7 @@ A change of `count`, `skipStart`, `skipEnd` or `start` drops the marks unless ne
 | `onToday` | minute it comes on today; −1 while unknown |
 | `allowed` | percent of the wanted light that the current limit lets through |
 | `password` | whether an update password is set |
-| `version`, `board` | `"2.4"`, `"esp8266"` or `"esp32"` |
+| `version`, `board` | `"2.5"`, `"esp8266"` or `"esp32"` |
 | `heap`, `fps` | free memory in bytes, frames per second |
 
 ---
@@ -187,7 +187,7 @@ Two patterns read some numbers their own way:
 ## Setup pictures
 
 `POST /api/show` puts a picture on the tree, even when the garland is off. It gives way to the effect after 90 seconds without
-a new request.
+a new request; the pictures of the [calibration](calibration.md) stay for 10 minutes.
 
 | Fields | Picture |
 |---|---|
@@ -197,6 +197,11 @@ a new request.
 | `what=colors` | red, green, blue and white in turn |
 | `what=white` | full white |
 | `what=countdown` | rehearsal of the New Year countdown |
+| `what=solid&color=ff0000` | the whole garland in one color |
+| `what=strings&size=50` | every string of `size` lights, 5–350, in its own color |
+| `what=string&size=50&number=2` | one string alone, `number` from 0 |
+| `what=film&size=50&step=200` | 10 s dim, 1 s dark, 1 s white, 1 s dark, every light alone for `step` ms, 100–1000; then dark, white, dark, 1 s each |
+| `what=levels`, `what=sides` | the height and the side of every light according to the settings |
 | `what=off` | back to the effect |
 
 ## Service

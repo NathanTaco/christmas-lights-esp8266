@@ -726,7 +726,11 @@ uint8_t nextInGroup(uint8_t id, uint8_t group) {
 }
 
 void begin(uint8_t id, const Shape &shape) {
+#if defined(ESP32)
+  random16_set_seed(esp_random());
+#else
   random16_set_seed(ESP.random());
+#endif
   leds = shape.leds;
   tree.wind(shape);
   paletteNumber = random8(gGradientPaletteCount);

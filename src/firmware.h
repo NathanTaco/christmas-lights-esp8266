@@ -5,7 +5,7 @@
 // New firmware over Wi-Fi. Nobody may send any until a password has been set.
 namespace firmware {
 
-constexpr char VERSION[] = "2.3";
+constexpr char VERSION[] = "2.4";
 constexpr uint8_t MIN_PASSWORD = 8;
 
 bool hasPassword();

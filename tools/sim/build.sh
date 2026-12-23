@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")/../.."
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-cp -R .pio/libdeps/nodemcuv2/FastLED/src/. "$WORK"
+cp -R "$(ls -d .pio/libdeps/*/FastLED/src | head -1)"/. "$WORK"
 rm "$WORK/FastLED.h"
 FLAGS="-std=gnu++17 -g -O1 -w -fsanitize=address,undefined -fno-sanitize=shift -DUSE_GET_MILLISECOND_TIMER -Itools/sim -I$WORK -Isrc"
 clang++ $FLAGS -Dtime=simTime -Dgettimeofday=simGettimeofday -include tools/sim/sim_time.h -c src/clock.cpp -o "$WORK/clock.o"

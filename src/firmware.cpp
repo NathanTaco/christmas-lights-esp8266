@@ -1,7 +1,12 @@
 #include "firmware.h"
 
+#if defined(ESP32)
+#include <Update.h>
+#include <mbedtls/sha256.h>
+#else
 #include <Crypto.h>
 #include <Updater.h>
+#endif
 
 #include "store.h"
 
@@ -10,20 +15,24 @@ namespace {
 constexpr char PATH[] = "/password1.bin";
 constexpr uint32_t WAIT_AFTER_MISTAKE_MS = 3000;
 
-using experimental::crypto::SHA256;
-
 struct Secret {
-  uint8_t hash[SHA256::NATURAL_LENGTH];
+  uint8_t hash[32];
 };
 
 uint32_t mistakeAt = 0;
 bool mistaken = false;
 const char *problem = nullptr;
+bool nothingYet = true;  // of the new firmware
 
 Secret secretOf(const String &password) {
   Secret secret;
+#if defined(ESP32)
+  const String salted = String(static_cast<uint32_t>(ESP.getEfuseMac() >> 16), HEX) + ':' + password;
+  mbedtls_sha256(reinterpret_cast<const uint8_t *>(salted.c_str()), salted.length(), secret.hash, 0);
+#else
   const String salted = String(ESP.getChipId(), HEX) + ':' + password;
-  SHA256::hash(salted.c_str(), salted.length(), secret.hash);
+  experimental::crypto::SHA256::hash(salted.c_str(), salted.length(), secret.hash);
+#endif
   return secret;
 }
 
@@ -37,6 +46,18 @@ bool isRight(const String &password) {
   mistaken = difference != 0;
   mistakeAt = millis();
   return !mistaken;
+}
+
+// Firmware for the ESP8266 and for the ESP32 begins with the same mark, and the wrong one
+// would leave the board dead until the next USB cable. The address the program starts at
+// tells them apart: 0x4010.... on the ESP8266, 0x4008.... or 0x4009.... on the ESP32.
+bool isForThisBoard(const uint8_t *image, size_t size) {
+#if defined(ESP32)
+  constexpr uint16_t MEMORY = 0x400;
+#else
+  constexpr uint16_t MEMORY = 0x401;
+#endif
+  return size >= 8 && image[0] == 0xE9 && (image[7] << 8 | image[6]) >> 4 == MEMORY;
 }
 
 }  // namespace
@@ -56,6 +77,7 @@ bool setPassword(const String &old, const String &fresh) {
 
 void start(const String &password, uint32_t size) {
   problem = nullptr;
+  nothingYet = true;
   if (!isRight(password)) {
     problem = "password";
   } else if (size == 0 || !Update.begin(size, U_FLASH)) {
@@ -64,7 +86,13 @@ void start(const String &password, uint32_t size) {
 }
 
 void write(uint8_t *data, size_t size) {
-  if (!problem && Update.write(data, size) != size) problem = "file";
+  if (problem) return;
+  if (nothingYet && !isForThisBoard(data, size)) {
+    problem = "file";
+    return;
+  }
+  nothingYet = false;
+  if (Update.write(data, size) != size) problem = "file";
 }
 
 const char *finish() {

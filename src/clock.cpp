@@ -32,7 +32,14 @@ int32_t utcOffsetMinutes(time_t at) {
 
 namespace daytime {
 
-void begin(const char *timezone) { configTime(*timezone ? timezone : "UTC0", "pool.ntp.org", "time.google.com"); }
+void begin(const char *timezone) {
+  const char *zone = *timezone ? timezone : "UTC0";
+#if defined(ESP32)
+  configTzTime(zone, "pool.ntp.org", "time.google.com");
+#else
+  configTime(zone, "pool.ntp.org", "time.google.com");
+#endif
+}
 
 bool isKnown() { return time(nullptr) > SURELY_SET; }
 

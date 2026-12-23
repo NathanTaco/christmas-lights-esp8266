@@ -2,11 +2,22 @@
 
 #include <FastLED.h>
 
-// ---- Wiring (GPIO numbers) -------------------------------------------------
+// ---- Board and wiring (GPIO numbers) ---------------------------------------
+// The board is chosen in platformio.ini, in the line default_envs. None of these
+// pins affects how the chip boots.
+#if defined(ESP32)
+#define BOARD_NAME "esp32"
+#define DEVICE_HOSTNAME "girlyanda32"  // http://girlyanda32.local, so both boards can be online at once
+constexpr uint8_t LED_PIN = 13;        // D13 -> resistor 220-470 Ohm -> DIN of the strip
+constexpr uint8_t BUTTON_PIN = 27;     // D27 -> button -> GND (optional)
+#else
+#define BOARD_NAME "esp8266"
+#define DEVICE_HOSTNAME "girlyanda"  // http://girlyanda.local
 // D5 and D6 are the same GPIOs on NodeMCU and on the D1 boards, where D13 and D12
-// are second names for them. Neither affects how the chip boots.
+// are second names for them.
 constexpr uint8_t LED_PIN = 14;     // D5 -> resistor 220-470 Ohm -> DIN of the strip
 constexpr uint8_t BUTTON_PIN = 12;  // D6 -> button -> GND (optional)
+#endif
 
 #define LED_CHIPSET WS2812B
 constexpr EOrder LED_COLOR_ORDER = RGB;  // use GRB if red and green are swapped
@@ -36,6 +47,5 @@ constexpr uint32_t PALETTE_SECONDS = 30;      // next colour palette this often
 constexpr bool NIGHT_BLUE_BACKGROUND = true;  // unlit LEDs of built-in effects glow faint blue
 
 // ---- Network ---------------------------------------------------------------
-#define DEVICE_HOSTNAME "girlyanda"        // http://girlyanda.local
 #define SETUP_AP_NAME "Girlyanda-Setup"    // Wi-Fi network for the first setup
 #define SETUP_AP_PASSWORD "girlyanda"      // at least 8 characters

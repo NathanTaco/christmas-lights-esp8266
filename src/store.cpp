@@ -18,7 +18,12 @@ uint32_t checksum(const void *data, size_t size) {
 namespace store {
 
 void begin() {
-  if (!LittleFS.begin()) Serial.println("Flash file system failed, settings will not be saved");
+#if defined(ESP32)
+  const bool ready = LittleFS.begin(true);  // unlike the ESP8266, formats a new board only when told to
+#else
+  const bool ready = LittleFS.begin();
+#endif
+  if (!ready) Serial.println("Flash file system failed, settings will not be saved");
 }
 
 bool read(const char *path, void *data, size_t size) {

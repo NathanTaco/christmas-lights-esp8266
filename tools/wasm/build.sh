@@ -4,7 +4,7 @@
 # an effect. Needs: pip install ziglang, and one "pio run" for the FastLED sources.
 set -e
 cd "$(dirname "$0")/../.."
-FASTLED=${FASTLED:-.pio/libdeps/nodemcuv2/FastLED/src}
+FASTLED=${FASTLED:-$(ls -d .pio/libdeps/*/FastLED/src | head -1)}
 PYTHON=${PYTHON:-python3}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT

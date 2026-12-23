@@ -434,7 +434,7 @@ const RU = {
   'Garland time: {0}.': 'На гирлянде {0}.',
   ' Today it goes on at {0} and off at {1}.': ' Сегодня включение в {0}, гаснет в {1}.',
   'The current limit cuts the light to {0} % of what you asked for. Raise the limit, if the power supply allows it, or dim the back.': 'Сейчас предел тока урезает свет до {0} % от заданного. Ярче станет, если поднять предел (когда блок питания позволяет) или убавить тыл.',
-  'Version {0} is installed.': 'Стоит версия {0}.',
+  'Version {0} for {1} is installed.': 'Стоит версия {0} для {1}.',
   'Updates need the password.': 'Обновить можно только с паролем.',
   'Set a password first: without one, updates over Wi-Fi stay closed.': 'Сначала задайте пароль: без него обновление по Wi-Fi закрыто.',
   'This copy does not fit: {0}': 'Копия не подошла: {0}',
@@ -583,7 +583,7 @@ const RU = {
   'The connection broke. The old firmware is still in place, try again.': 'Связь прервалась. Старая прошивка осталась на месте, попробуйте ещё раз.',
   'Done, the garland is restarting. This page will reload by itself.': 'Готово, гирлянда перезапускается. Страница обновится сама.',
   'Wrong password. Wait 3 seconds and try again.': 'Неверный пароль. Подождите 3 секунды и попробуйте снова.',
-  'This file does not fit. It has to be firmware.bin for this board.': 'Файл не подошёл. Нужен firmware.bin для этой платы.',
+  'This file does not fit. It has to be firmware.bin built for {0}.': 'Файл не подошёл. Нужен firmware.bin, собранный для {0}.',
   'I can\'t see it, go along the wire': 'Не видно, дальше по проводу',
   'Where is the white light?': 'Где горит белая лампочка?',
   'This is the start of the garland. If the light is hidden inside the tree or next to the board, move it on until it reaches the branches: hidden lights will stay dark.': 'Это начало гирлянды. Если лампочка спрятана внутри ёлки или у платы, ведите её дальше, пока не выйдет на ветки: спрятанные гореть не будут.',
@@ -1006,7 +1006,7 @@ async function request(path, fields) {
 const local = {
   state: {on: true, mode: 100, auto: false, sparkles: false, speed: 100, brightness: 100, count: MAX_LEDS, current: 2000, turns: 15, seconds: 30, wipe: 0, wipeTime: 40, start: 0,
     skipStart: 0, skipEnd: 0, marks: '', mirror: 0, left: 128, right: 128, back: 100, wall: 0, wallColor: 'ff8c28', motion: 0, favorites: [], warmth: 0, powerUp: 0, sparkleColors: 'ffffff', sparkleTime: 40, sparkleAmount: 3, sparkleLevel: 100,
-    schedule: 0, sunset: 1, onAt: 1020, offAt: 1410, lat: 0, lon: 0, tz: '', newYear: 1, group: 0, windings: 15, now: -1, onToday: -1, sleep: 0, allowed: 100, password: false, version: ''},
+    schedule: 0, sunset: 1, onAt: 1020, offAt: 1410, lat: 0, lon: 0, tz: '', newYear: 1, group: 0, windings: 15, now: -1, onToday: -1, sleep: 0, allowed: 100, password: false, version: '', board: ''},
   recipes: null,
 };
 try {
@@ -1457,7 +1457,7 @@ function drawSettings() {
   }
   $('oldBox').hidden = !state.password; $('updateForm').hidden = !state.password;
   $('savePassword').textContent = state.password ? t('Change password') : t('Set password');
-  $('versionText').textContent = t('Version {0} is installed.', state.version) + ' ' + (state.password ? t('Updates need the password.') : t('Set a password first: without one, updates over Wi-Fi stay closed.'));
+  $('versionText').textContent = t('Version {0} for {1} is installed.', state.version, state.board.toUpperCase()) + ' ' + (state.password ? t('Updates need the password.') : t('Set a password first: without one, updates over Wi-Fi stay closed.'));
 }
 
 // The colours of the sparkles, edited in place; redrawn only when they come from elsewhere,
@@ -1567,7 +1567,7 @@ $('updateForm').onsubmit = e => {
   call.onerror = () => done(t('The connection broke. The old firmware is still in place, try again.'));
   call.onload = () => {
     if (call.status === 200) { done(t('Done, the garland is restarting. This page will reload by itself.')); setTimeout(() => location.reload(), 15000); }
-    else done(call.status === 403 ? t('Wrong password. Wait 3 seconds and try again.') : t('This file does not fit. It has to be firmware.bin for this board.'));
+    else done(call.status === 403 ? t('Wrong password. Wait 3 seconds and try again.') : t('This file does not fit. It has to be firmware.bin built for {0}.', state.board.toUpperCase()));
   };
   call.send(form);
 };

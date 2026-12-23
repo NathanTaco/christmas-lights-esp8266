@@ -1,7 +1,12 @@
 #include "network.h"
 
+#if defined(ESP32)
+#include <ESPmDNS.h>
+#include <WiFi.h>
+#else
 #include <ESP8266WiFi.h>
 #include <ESP8266mDNS.h>
+#endif
 #include <WiFiManager.h>
 
 #include "clock.h"
@@ -41,7 +46,12 @@ void openSetup() {
 void goOnline() {
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
-  WiFi.setSleepMode(WIFI_NONE_SLEEP);  // the page answers at once
+  // Without naps the page answers at once.
+#if defined(ESP32)
+  WiFi.setSleep(false);
+#else
+  WiFi.setSleepMode(WIFI_NONE_SLEEP);
+#endif
   daytime::begin(garland::state().timezone);
   web::begin();
   MDNS.begin(DEVICE_HOSTNAME);
@@ -55,8 +65,13 @@ void goOnline() {
 namespace network {
 
 void begin() {
+#if defined(ESP32)
+  WiFi.setHostname(DEVICE_HOSTNAME);  // here it has to come first
+  WiFi.mode(WIFI_STA);
+#else
   WiFi.mode(WIFI_STA);
   WiFi.hostname(DEVICE_HOSTNAME);
+#endif
   manager.setHostname(DEVICE_HOSTNAME);
   manager.setDebugOutput(false);
   manager.setConfigPortalBlocking(false);
@@ -98,7 +113,9 @@ void tick() {
       break;
 
     case Phase::Online:
+#if !defined(ESP32)
       MDNS.update();
+#endif
       web::tick();
       if (web::wifiForgetRequested()) {
         delay(300);  // let the answer reach the phone

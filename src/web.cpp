@@ -1,6 +1,11 @@
 #include "web.h"
 
+#if defined(ESP32)
+#include <WebServer.h>
+#else
 #include <ESP8266WebServer.h>
+using WebServer = ESP8266WebServer;
+#endif
 
 #include "clock.h"
 #include "effects.h"
@@ -12,7 +17,7 @@
 
 namespace {
 
-ESP8266WebServer server(80);
+WebServer server(80);
 bool forgetRequested = false;
 bool updated = false;
 
@@ -106,6 +111,7 @@ void sendState() {
   fields.add("allowed", garland::allowedPercent());
   fields.flag("password", firmware::hasPassword());
   fields.text("version", firmware::VERSION);
+  fields.text("board", BOARD_NAME);
   fields.add("heap", ESP.getFreeHeap());
   fields.add("fps", FastLED.getFPS());
   json += '}';
@@ -437,7 +443,8 @@ void begin() {
     forgetRequested = true;
   });
   server.onNotFound([] { server.send(404, "text/plain", "Not found"); });
-  server.collectHeaders("X-Password", "X-Size");
+  static const char *HEADERS[] = {"X-Password", "X-Size"};
+  server.collectHeaders(HEADERS, sizeof(HEADERS) / sizeof(HEADERS[0]));
   server.begin();
 }
 

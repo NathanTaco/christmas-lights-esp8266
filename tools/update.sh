@@ -5,8 +5,13 @@ set -e
 cd "$(dirname "$0")/.."
 GARLAND=${1:-girlyanda.local}
 PIO=$(command -v pio || echo "$HOME/.platformio/penv/bin/pio")
-"$PIO" run
-FILE=.pio/build/nodemcuv2/firmware.bin
+# The garland says itself which board it runs on, whatever default_envs is set to.
+STATE=$(curl -sf --max-time 10 "http://$GARLAND/api/state") || { echo "No answer from http://$GARLAND"; exit 1; }
+BOARD=$(printf %s "$STATE" | sed -n 's/.*"board": *"\([a-z0-9]*\)".*/\1/p')
+BOARD=${BOARD:-esp8266}  # versions before 2.4 knew no other board
+echo "Building for $BOARD"
+"$PIO" run -e "$BOARD"
+FILE=.pio/build/$BOARD/firmware.bin
 trap 'stty echo' EXIT  # also after Ctrl+C
 stty -echo
 printf 'Password for updates (set on the garland page): '

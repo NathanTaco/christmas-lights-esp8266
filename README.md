@@ -6,6 +6,9 @@ browser in the home network.
 
 ![Five effects as the page draws them: Swaying rainbow, Bonfire, Snowfall, Carousel, Flag in the wind](docs/images/hero.webp)
 
+**[Try it in your browser](https://nathantaco.github.io/christmas-lights-esp8266/web/)**: the real page with all the effects and the
+builder, only without a garland on the other end.
+
 The trees above are not a mock-up. The page runs the same effect code as the board, compiled to
 WebAssembly, so the picture on the phone is what hangs in the room.
 
@@ -22,6 +25,7 @@ platformio.ini   which board to build for, one line
 | | |
 |---|---|
 | [Hardware](docs/hardware.md) | parts, wiring for both boards, how to feed 350 lights, cable cross-sections, fuses |
+| [Winding the tree](docs/winding.md) | how many turns, which end first, where the cables, the board and the supply go |
 | [Getting started](docs/getting-started.md) | choose the board, flash it, join the Wi-Fi, show the garland where the front of the tree is |
 | [Update over Wi-Fi](docs/getting-started.md#6-update-over-wi-fi) | new firmware without taking the board off the tree |
 | [User guide](docs/user-guide.md) | every screen of the page and what each setting does |
@@ -114,8 +118,8 @@ USB is needed only this once. Later versions go [over Wi-Fi](docs/getting-starte
 tools/update.sh
 ```
 
-**No board at hand?** Open `web/index.html` in a browser. It is the same page with the same effects;
-only the garland is missing.
+**No board at hand?** Use the [demo](https://nathantaco.github.io/christmas-lights-esp8266/web/), or open
+`web/index.html` in a browser.
 
 ## Status
 

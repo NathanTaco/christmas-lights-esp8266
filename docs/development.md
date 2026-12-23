@@ -25,7 +25,9 @@
 `src/web_page.h` is generated and not in git.
 
 **The page alone** needs no tools at all: edit `web/index.html` and open it in a browser. As a file it is a preview and
-keeps everything in that browser.
+keeps everything in that browser. The [demo](https://nathantaco.github.io/christmas-lights-esp8266/web/) is this file from the
+`main` branch, served by GitHub Pages; it follows every push within a few minutes. `.nojekyll` keeps GitHub from rebuilding the
+rest of the repository as a site.
 
 ## The simulator
 

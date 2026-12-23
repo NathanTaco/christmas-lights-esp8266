@@ -102,6 +102,10 @@ once; there is no *Save* button to forget.
 
 <br clear="right">
 
+The four transitions, there and back: top to bottom, around the tree, curtain from the center, dissolve.
+
+![Four trees changing from Snowfall to Candy cane stripes and back, each with its own transition](images/transitions.webp)
+
 ### Sparkles
 
 <img src="images/panel-sparkles.webp" alt="Settings of the sparkles" width="300" align="right">
@@ -141,6 +145,10 @@ switch-off set between 20:00 and 01:00 waits until 01:00.
 *Show the countdown now* plays a rehearsal of half a minute.
 
 <br clear="right">
+
+The end of the year as the rehearsal shows it:
+
+<img src="images/countdown.webp" alt="Gold tree, then the numbers from 10 to 1, the last three in red, then fireworks" width="300">
 
 ### Power and color
 

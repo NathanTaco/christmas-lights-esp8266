@@ -80,6 +80,8 @@ so it keeps going back to the saved network by itself.
 
 ## 4. Tell it about the garland
 
+Not on the tree yet? [Winding the tree](winding.md) helps with the number of turns and the cables.
+
 Open *Settings*, the button with two sliders at the bottom right.
 
 | Where | What |

@@ -55,7 +55,8 @@ runs. That is normal.
 
 ### The data wire
 
-- The first light is the one wired to the board. It may hang at the top or at the foot; the page asks.
+- The first light is the one wired to the board. It may hang at the top or at the foot; the page asks. [At the foot](winding.md#which-end-first) is
+  easier.
 - Keep the wire short. The board sends 3.3 V, and the lights expect nearly 5 V. If the first light
   flashes or the colors are random, shorten the wire or add a **74AHCT125** level shifter.
 - The ground of the board and the ground of the garland must be connected, even when the board has a
@@ -69,7 +70,7 @@ A WS2812B takes up to 60 mA at full white, so 50 lights take up to **3 A** and 3
 The thin wires inside the garland cannot carry that: the voltage drops along the way, blue goes first,
 then green, and the far end turns yellow and red.
 
-So bring power to every 50 lights:
+So bring power to every 50 lights. Where those points end up on the tree: [Winding the tree](winding.md#where-the-power-goes).
 
 ![Power diagram: a 5 V 20 A supply, two buses, and seven pairs of wires with 5 A fuses, one for each section of 50 lights](images/power.svg)
 

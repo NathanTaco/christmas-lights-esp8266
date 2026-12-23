@@ -1,8 +1,8 @@
 # Effects
 
 40 built-in effects, 14 for each country, and a builder for your own. The pictures are taken from the page,
-which draws them with the code that runs on the board. Try them live, without a garland: open
-`web/index.html` in a browser.
+which draws them with the code that runs on the board. See them move, without a garland, in the
+[demo](https://nathantaco.github.io/christmas-lights-esp8266/web/).
 
 - [Catalogue](#catalogue): [Rainbow](#rainbow) · [Fire](#fire) · [Lights in motion](#lights-in-motion) · [Shimmer](#shimmer) · [Waves](#waves) · [Running stripes](#running-stripes) · [Countries](#countries)
 - [The builder](#the-builder)

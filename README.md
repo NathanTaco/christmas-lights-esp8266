@@ -25,6 +25,7 @@ platformio.ini   which board to build for, one line
 | | |
 |---|---|
 | [Hardware](docs/hardware.md) | parts, wiring for both boards, how to feed 350 lights, cable cross-sections, fuses |
+| [Setting up the lights](docs/lights.md) | number, colors, chip, current, finding a dead one, more than 350 |
 | [Winding the tree](docs/winding.md) | how many turns, which end first, where the cables, the board and the supply go |
 | [Getting started](docs/getting-started.md) | choose the board, flash it, join the Wi-Fi, show the garland where the front of the tree is |
 | [Update over Wi-Fi](docs/getting-started.md#6-update-over-wi-fi) | new firmware without taking the board off the tree |
@@ -59,8 +60,8 @@ platformio.ini   which board to build for, one line
   last ten seconds of the year.
 - **It survives.** Settings live in flash and are replaced only by a complete copy. Without Wi-Fi the
   lights go on, and the garland rejoins the network by itself.
-- **It respects the power supply.** You enter the current it may take, and the firmware dims the
-  picture before the limit is passed.
+- **It respects the power supply.** You enter a limit, and the firmware estimates every frame and
+  dims it to stay below.
 - **It [updates over Wi-Fi](docs/getting-started.md#6-update-over-wi-fi)**, behind a password, and refuses firmware built for the other board.
 
 ## The whole thing in one picture

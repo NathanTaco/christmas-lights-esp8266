@@ -102,8 +102,11 @@ different supplies; with a single supply leave it whole.
 ### The current limit
 
 The firmware adds up what each frame would take and dims it when the sum would pass the limit in
-*Settings → Power and color*. A new garland starts at **2 A**, which is safe with any supply and looks
-dim. Enter the current of your supply less 10–20 %: 16000 mA for a 20 A one.
+*Settings → Power and color*. A new garland starts at **2 A**, which suits almost any supply and looks dim.
+
+It is an estimate with 43 mA for a light at full white, and some lights take 60. If you do not know yours, enter **60 % of
+what the supply gives**: 12000 mA for a 20 A one. The full table, and how to measure your lights:
+[Setting up the lights](lights.md#current).
 
 The limit covers the garland as a whole. A single bright section may still draw its 3 A while the rest
 is dark, which is why the cables above are chosen for 3 A.

@@ -181,8 +181,8 @@ it has to be stored.
 would all step at the same moment. Each light rounds at a threshold of its own, spread by the golden ratio,
 so the steps scatter and the whole looks smooth.
 
-**The current limit is worked out, not measured.** FastLED adds up what the frame would take at 5 V and scales it down when the
-sum is over the limit. `allowed` in the [state](api.md#state) is the percentage that gets through.
+**The current limit is worked out, not measured.** FastLED adds up what the frame would take at 5 V, 43 mA for a light at full
+white, and scales it down when the sum is over the limit. Lights that take more [need a lower limit](lights.md#current). `allowed` in the [state](api.md#state) is the percentage that gets through.
 
 ## Storage
 

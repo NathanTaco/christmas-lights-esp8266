@@ -159,7 +159,7 @@ The end of the year as the rehearsal shows it:
 - **Warmer white**: takes some blue and green out of every color
 - **Show white on the tree**: full white, to check the ends of the garland for a yellow tint
 
-How to choose the limit: [Hardware](hardware.md#the-current-limit).
+How to choose the limit: [Setting up the lights](lights.md#current).
 
 <br clear="right">
 
@@ -168,7 +168,8 @@ How to choose the limit: [Hardware](hardware.md#the-current-limit).
 <img src="images/panel-check.webp" alt="Light check: a light number with arrows and a button to cycle colors" width="300">
 
 Lights a single lamp by its number, counted along the wire from the board. Hold an arrow to run quickly. Good for
-finding a dead light or the point to bring power to. *Cycle all colors* shows red, green, blue and white in turn.
+finding a dead light or the point to bring power to. *Cycle all colors* shows red, green, blue and white in turn. What to make of
+it: [Setting up the lights](lights.md#check-every-color).
 
 ### Backup, updates and Wi-Fi
 

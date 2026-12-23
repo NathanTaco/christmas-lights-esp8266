@@ -86,11 +86,11 @@ Open *Settings*, the button with two sliders at the bottom right.
 
 | Where | What |
 |---|---|
-| **Power and color → Current limit** | the current of the supply less 10–20 %. It starts at 2000 mA, which looks dim |
+| **Power and color → Current limit** | 60 % of what the supply gives, or more once you [know your lights](lights.md#current). It starts at 2000 mA, which looks dim |
 | **Tree: front and back → Lights** | how many lights are on the wire, if fewer than 350 |
 
-If red and green are swapped, change `LED_COLOR_ORDER` in `src/config.h` from `RGB` to `GRB` and flash
-again. *Settings → Light check → Cycle all colors* shows red, green, blue and white in turn.
+Then run *Settings → Light check → Cycle all colors*. It has to show red, green, blue and white in turn. If the order is
+different, or the lights have another chip: [Setting up the lights](lights.md#check-every-color).
 
 ## 5. Show it the front of the tree
 

@@ -89,7 +89,7 @@ For a tree of another height multiply these numbers by its height ÷ 1.8.
 
 ## When it is up
 
-1. Enter the [current limit](hardware.md#the-current-limit).
+1. Enter the [current limit](lights.md#current).
 2. Run the [wizard](getting-started.md#5-show-it-the-front-of-the-tree). It finds the front and counts the turns.
 3. *Power and color → Show white on the tree*. If a part looks yellow, it needs power closer by.
 4. *Schedule and New Year → Show the countdown now*. If the numbers are readable, everything is in its place.

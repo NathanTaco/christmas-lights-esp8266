@@ -13,7 +13,7 @@ Two quick checks tell most problems apart:
 |---|---|---|
 | Nothing is lit, the page works | the lights have no 5 V, the grounds are not connected, or data goes to the wrong end | check plus and ground at the first light, then that the data wire goes to **DIN**, not DOUT. On USB alone the garland has no power, and that is as it should be |
 | The first light flashes, colors are random | 3.3 V is not enough for the data wire | shorten it; add the resistor; add a 74AHCT125 level shifter |
-| Red and green are swapped | the lights expect another order | `LED_COLOR_ORDER` in `src/config.h`: `GRB` instead of `RGB` |
+| Red and green are swapped | the lights expect another order | `LED_COLOR_ORDER` in `src/config.h`, [how to find the right one](lights.md#check-every-color) |
 | The far end is yellow or red on white | voltage drop | bring power to more points, [every 50 lights](hardware.md#feeding-the-garland) |
 | Everything is dim | the current limit | *Power and color* says whether it is cutting the light. Raise it, if the supply allows |
 | Part of the garland is dark | fewer lights set than there are, hidden ones, or a dead light | check *Lights* and *Hidden* in *Tree: front and back*; find the last working light with *Light check*. The one after it, or the joint between them, is at fault |

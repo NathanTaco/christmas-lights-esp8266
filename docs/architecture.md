@@ -262,8 +262,9 @@ board dead until the next USB cable. They differ in the address the program star
 
 ## The page
 
-One file, `web/index.html`, without a framework or outside resources, so it opens in a home network with no internet. Every build
-compresses it to about 76 KB and puts it into the firmware.
+One file, `web/index.html`, without a framework. Every build compresses it to about 76 KB and puts it into the firmware. The only
+thing it asks the internet for is two fonts from Google Fonts, and it does not wait for them: in a home network without
+internet the page opens just as fast, in the font of the phone.
 
 **The tree runs the real code.** `tools/wasm/build.sh` compiles the effects, the geometry and the builder to WebAssembly and
 writes the result into the page. The picture therefore costs the board nothing: the phone computes it.

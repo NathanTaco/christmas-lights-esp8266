@@ -6,6 +6,7 @@ go. The numbers are for a tree of **2.10 m** with 350 lights every 10 cm; other 
 - [How many turns](#how-many-turns)
 - [Before you start](#before-you-start)
 - [From the top down](#from-the-top-down), the usual way
+- [A real example](#a-real-example)
 - [From the foot up](#from-the-foot-up)
 - [Which one to choose](#which-one-to-choose)
 - [Where the power goes](#where-the-power-goes)
@@ -32,6 +33,8 @@ foot.
 | 1.8 m | 8, 22 cm | 12, 14 cm | 16, 11 cm | 24, 7 cm |
 | **2.1 m** | 7, 30 cm | 10, 20 cm | **13, 15 cm** | 20, 10 cm |
 | 2.4 m | 6, 39 cm | 9, 26 cm | 12, 19 cm | 18, 13 cm |
+
+The table takes the tree for an even cone. A real one bulges here and there: [how to count for yours](#a-real-example).
 
 - **The closer the gap is to the distance between lights, the better.** The lights then form an even grid, and flags, snow and rings look
   like pictures instead of stripes.
@@ -93,6 +96,38 @@ Sometimes the garland is already wired that way. Wind it just the same; what cha
 - *Start of the garland* → **At the top**.
 - Lights left over are at the far end: *Hidden at the end*.
 - The power goes in at the same heights, only the numbers are counted from the top.
+
+## A real example
+
+![Real example, a photo of a fir with the turns drawn over it: 350 lights in 15 turns from the top down, the height above the floor after every 50 lights and seven places where 5 V goes in](images/winding-example.webp)
+
+*A photo of a real tree, with the room cut out. The turns are drawn over it to scale.*
+
+This fir is 2.10 m tall too, but slimmer than the cone in the table, and it keeps its width for a long way up. It takes **15 turns,
+about 11 cm apart**. The turns were calculated from a photo, so expect to be off by a few centimetres; the marks put that right.
+
+| Lights used | Height above the floor | 5 V goes in at | Cable from a supply at the foot |
+|---:|---:|---:|---:|
+| 50 | 1.56 m | light 301 | 2.7 m |
+| 100 | 1.29 m | light 251 | 2.4 m |
+| 150 | 1.05 m | light 201 | 2.3 m |
+| 200 | 0.86 m | light 151 | 2.2 m |
+| 250 | 0.69 m | light 101 | 2.0 m |
+| 300 | 0.51 m | light 51 | 1.8 m |
+| 350 | 0.32 m | light 1 | 1.6 m |
+
+**For your own tree** measure the width at five heights, evenly spaced from the lowest turn to the top, and take the average:
+
+> turns ≈ length ÷ (3.14 × 0.85 × average width)
+
+The 0.85 is there because the lights hang a little inside the tips of the branches. Here the five widths are 1.07, 1.17, 0.89, 0.78 and
+0.49 m, 0.88 m on average: 35 ÷ (3.14 × 0.85 × 0.88) ≈ 15. With lights every 7.5 cm the same tree takes 11 turns, 15 cm apart, and the
+heights in the table stay the same.
+
+**In a corner?** Pull the tree out by half a metre while you wind, so that the garland can be handed around the back. Test it before you push
+the tree back.
+
+---
 
 ## From the foot up
 

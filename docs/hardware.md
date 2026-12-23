@@ -55,8 +55,8 @@ runs. That is normal.
 
 ### The data wire
 
-- The first light is the one wired to the board. It may hang at the top or at the foot; the page asks. [At the foot](winding.md#which-end-first) is
-  easier.
+- The first light is the one wired to the board. It may hang at the top or at the foot; the page asks. At the foot is
+  easier, [even when you wind from the top](winding.md#from-the-top-down).
 - Keep the wire short. The board sends 3.3 V, and the lights expect nearly 5 V. If the first light
   flashes or the colors are random, shorten the wire or add a **74AHCT125** level shifter.
 - The ground of the board and the ground of the garland must be connected, even when the board has a

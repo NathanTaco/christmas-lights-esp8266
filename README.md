@@ -22,7 +22,8 @@ platformio.ini   which board to build for, one line
 | | |
 |---|---|
 | [Hardware](docs/hardware.md) | parts, wiring for both boards, how to feed 350 lights, cable cross-sections, fuses |
-| [Getting started](docs/getting-started.md) | choose the board, flash it, join the Wi-Fi, show the garland where the front of the tree is, update it |
+| [Getting started](docs/getting-started.md) | choose the board, flash it, join the Wi-Fi, show the garland where the front of the tree is |
+| [Update over Wi-Fi](docs/getting-started.md#6-update-over-wi-fi) | new firmware without taking the board off the tree |
 | [User guide](docs/user-guide.md) | every screen of the page and what each setting does |
 | [Effects](docs/effects.md) | the full catalogue with pictures, and the builder for your own |
 | [Architecture](docs/architecture.md) | how a frame is made, how the garland knows where each light hangs, storage, network, updates |
@@ -56,7 +57,7 @@ platformio.ini   which board to build for, one line
   lights go on, and the garland rejoins the network by itself.
 - **It respects the power supply.** You enter the current it may take, and the firmware dims the
   picture before the limit is passed.
-- **It updates over Wi-Fi**, behind a password, and refuses firmware built for the other board.
+- **It [updates over Wi-Fi](docs/getting-started.md#6-update-over-wi-fi)**, behind a password, and refuses firmware built for the other board.
 
 ## The whole thing in one picture
 
@@ -106,6 +107,12 @@ flowchart LR
 5. Open **http://girlyanda.local**, or **http://girlyanda32.local** on an ESP32.
 
 The long version, with pictures: [Getting started](docs/getting-started.md).
+
+USB is needed only this once. Later versions go [over Wi-Fi](docs/getting-started.md#6-update-over-wi-fi): set a password on the page, then
+
+```bash
+tools/update.sh
+```
 
 **No board at hand?** Open `web/index.html` in a browser. It is the same page with the same effects;
 only the garland is missing.

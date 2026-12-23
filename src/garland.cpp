@@ -27,9 +27,8 @@ uint16_t lamp = 0;
 uint16_t hints[garland::MAX_HINTS];
 uint8_t hintCount = 0;
 
-// 30 us per LED go out with interrupts off. Leave at least two thirds of the
-// time to Wi-Fi, and never exceed about 60 frames a second.
-uint32_t frameMs() { return max<uint32_t>(16, now.ledCount * 90UL / 1000); }
+// As often as the board can afford, but never more than about 60 frames a second.
+uint32_t frameMs() { return max<uint32_t>(16, now.ledCount * FRAME_US_PER_LED / 1000); }
 
 // At low brightness a channel has only a few levels left, and lights that fade
 // together would all step at the same moment. Here every light rounds at a

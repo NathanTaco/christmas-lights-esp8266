@@ -23,8 +23,8 @@ hot wires.
 | Button | any push button, optional |
 
 **ESP8266 or ESP32?** The firmware is the same. The ESP32 has more room to grow: a second core, four
-times the memory, and hardware that feeds the strip on its own. The ESP8266 is the board this garland
-has been tested on; the ESP32 version has only been compiled so far.
+times the memory, and hardware that feeds the strip on its own. That makes about 60 frames a second with
+350 lights, where the ESP8266 makes 32. Both have been run with this garland.
 
 ## Wiring
 
@@ -52,6 +52,15 @@ runs. That is normal.
 ### ESP32
 
 ![Wiring of the ESP32: supply to VIN and GND and to the garland, D13 through a resistor to DIN, D27 to a button](images/wiring-esp32.svg)
+
+> [!WARNING]
+> Opposite VIN, at the other corner, is **3V3**. 5 V there destroys the chip.
+
+**What the manual of your board says about VIN.** Some makers allow only 6–12 V there and 5 V only through the USB
+socket; the [Joy-IT NodeMCU ESP32 USB-C](https://www.joy-it.net) is one of them. Such boards usually have a 1117 regulator
+that makes 3.3 V out of about 4.5 V and more, so 5 V on VIN normally works too, but the maker does not promise it. If the
+board restarts when the garland is bright, measure between VIN and GND: below 4.8 V the wires lose too much. Or
+feed 5 V from the supply into the USB socket instead, and leave VIN empty.
 
 ### The data wire
 

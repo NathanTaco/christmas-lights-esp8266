@@ -10,6 +10,8 @@
 #define DEVICE_HOSTNAME "girlyanda32"  // http://girlyanda32.local, so both boards can be online at once
 constexpr uint8_t LED_PIN = 13;        // D13 -> resistor 220-470 Ohm -> DIN of the strip
 constexpr uint8_t BUTTON_PIN = 27;     // D27 -> button -> GND (optional)
+// The strip takes 30 us per light, and hardware sends it while Wi-Fi goes on working.
+constexpr uint32_t FRAME_US_PER_LED = 40;
 #else
 #define BOARD_NAME "esp8266"
 #define DEVICE_HOSTNAME "girlyanda"  // http://girlyanda.local
@@ -17,6 +19,8 @@ constexpr uint8_t BUTTON_PIN = 27;     // D27 -> button -> GND (optional)
 // are second names for them.
 constexpr uint8_t LED_PIN = 14;     // D5 -> resistor 220-470 Ohm -> DIN of the strip
 constexpr uint8_t BUTTON_PIN = 12;  // D6 -> button -> GND (optional)
+// The strip takes 30 us per light with interrupts off: leave two thirds of the time to Wi-Fi.
+constexpr uint32_t FRAME_US_PER_LED = 90;
 #endif
 
 #define LED_CHIPSET WS2812B

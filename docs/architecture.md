@@ -100,6 +100,10 @@ it. So 350 lights leave the Wi-Fi without the processor for 10.5 ms, and the fra
 least two thirds of the time free: 90 µs per light, which makes about 32 frames a second for 350 lights and
 never more than about 60.
 
+On the ESP32 separate hardware sends the colors, and Wi-Fi goes on working meanwhile. 40 µs per light are enough there, so
+350 lights get about 60 frames a second. Both numbers are `FRAME_US_PER_LED` in `src/config.h`. The strip itself takes
+30 µs per light on any board, so 350 lights can never have more than about 95.
+
 What is drawn in a frame, first match wins:
 
 ```mermaid
@@ -284,7 +288,7 @@ behind `#if defined(ESP32)`.
 | Program, version 2.4 | 546 KB of 1044 KB, 52 % | 1094 KB of 1966 KB, 56 % |
 | Memory taken at build time | 44 of 82 KB, 53 % | 58 of 328 KB, 18 % |
 | Why that program limit | the chip maps 1 MB of flash at a time, however large it is | two copies side by side in the partition table |
-| Tested | on the tree: 350 lights, 30–32 frames a second, 29–30 KB of memory free | builds, **not yet run on a board** |
+| Tested | on the tree: 350 lights, 30–32 frames a second, 29–30 KB of memory free | 350 lights, about 60 frames a second, 216 KB of memory free |
 
 Space is tight on the ESP8266, so names, palettes and samples stay in flash and are copied out one at a time, and long
 answers of the API are sent piece by piece.

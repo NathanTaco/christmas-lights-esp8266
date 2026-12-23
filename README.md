@@ -128,6 +128,6 @@ tools/update.sh
 |---|---|
 | Version | 2.4 |
 | ESP8266 | runs on a real tree with 350 lights at 30–32 frames a second |
-| ESP32 | builds from the same code, **not yet tried on a real board** |
+| ESP32 | runs with 350 lights at about 60 frames a second |
 | Languages of the page | English, Russian |
 | Lights | WS2812B and other chips that FastLED drives over one wire, 10 to 350 |

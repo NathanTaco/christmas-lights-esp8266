@@ -157,13 +157,13 @@ Do it before the wizard, or run the wizard again: step 1 drops the front.
 
 Every light costs 15 bytes of memory, and time: they all get their colors one after another.
 
-| Lights | Frames a second |
-|---:|---:|
-| up to 170 | about 60 |
-| 350 | 32 |
-| 500 | 22 |
-| 700 | 16 |
-| 1000 | 11 |
+| Lights | Frames a second, ESP8266 | ESP32 |
+|---:|---:|---:|
+| up to 170 | about 60 | about 60 |
+| 350 | 32 | about 60 |
+| 500 | 22 | 50 |
+| 700 | 16 | 35 |
+| 1000 | 11 | 25 |
 
 Below about 20 frames fast effects look choppy. All effects have been run with 500 lights in the simulator; a real board has not been
-tried with more than 350.
+tried with more than 350, so the rows below that are calculated.

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<title>Wiring of the garland to the ESP8266</title>
+<rect width="960" height="500" rx="16" fill="#1d0a10"/>
+<rect x="40" y="60" width="170" height="150" rx="12" fill="#32141d" stroke="#5d3642" stroke-width="1.5" />
+<text x="125" y="108" font-size="17" fill="#fbeee6" text-anchor="middle" font-weight="600">Power supply</text>
+<text x="125" y="142" font-size="26" fill="#ffcf5a" text-anchor="middle" font-weight="700">5 V</text>
+<text x="125" y="166" font-size="13" fill="#cfaeb0" text-anchor="middle" font-weight="400">DC</text>
+<rect x="640" y="60" width="280" height="150" rx="12" fill="#32141d" stroke="#5d3642" stroke-width="1.5" />
+<text x="780" y="116" font-size="17" fill="#fbeee6" text-anchor="middle" font-weight="600">WS2812B garland</text>
+<circle cx="716" cy="150" r="17.099999999999998" fill="#ff4d4d" opacity=".16"/><circle cx="716" cy="150" r="9" fill="#ff4d4d"/>
+<circle cx="742" cy="150" r="17.099999999999998" fill="#ffcf5a" opacity=".16"/><circle cx="742" cy="150" r="9" fill="#ffcf5a"/>
+<circle cx="768" cy="150" r="17.099999999999998" fill="#3ddc84" opacity=".16"/><circle cx="768" cy="150" r="9" fill="#3ddc84"/>
+<circle cx="794" cy="150" r="17.099999999999998" fill="#4aa8ff" opacity=".16"/><circle cx="794" cy="150" r="9" fill="#4aa8ff"/>
+<circle cx="820" cy="150" r="17.099999999999998" fill="#ff6bd6" opacity=".16"/><circle cx="820" cy="150" r="9" fill="#ff6bd6"/>
+<circle cx="846" cy="150" r="17.099999999999998" fill="#ff9a1f" opacity=".16"/><circle cx="846" cy="150" r="9" fill="#ff9a1f"/>
+<circle cx="872" cy="150" r="17.099999999999998" fill="#9fd8ff" opacity=".16"/><circle cx="872" cy="150" r="9" fill="#9fd8ff"/>
+<text x="780" y="232" font-size="12" fill="#cfaeb0" text-anchor="middle" font-weight="400">on the left is light 1, the one closest to the board</text>
+<rect x="330" y="290" width="230" height="150" rx="12" fill="#0f2f3a" stroke="#2c6a7d" stroke-width="1.5" />
+<text x="425" y="376" font-size="19" fill="#fbeee6" text-anchor="middle" font-weight="700">ESP8266</text>
+<text x="425" y="397" font-size="12" fill="#a9cdd8" text-anchor="middle" font-weight="400">D1 board, NodeMCU</text>
+<path d="M210 90H640" fill="none" stroke="#ff5a66" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M210 180H640" fill="none" stroke="#9db4cc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="224" y="80" font-size="13" fill="#ff5a66" text-anchor="start" font-weight="600">+5 V</text>
+<text x="224" y="170" font-size="13" fill="#9db4cc" text-anchor="start" font-weight="600">GND</text>
+<text x="652" y="95" font-size="12" fill="#ff5a66" text-anchor="start" font-weight="600">+5V</text>
+<text x="652" y="140" font-size="12" fill="#3ddc84" text-anchor="start" font-weight="600">DIN</text>
+<text x="652" y="185" font-size="12" fill="#9db4cc" text-anchor="start" font-weight="600">GND</text>
+<path d="M370 90V170A10 10 0 0 1 370 190V290" fill="none" stroke="#ff5a66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="370" cy="90" r="5" fill="#ff5a66"/>
+<path d="M430 180V290" fill="none" stroke="#9db4cc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="430" cy="180" r="5" fill="#9db4cc"/>
+<path d="M510 290V190A10 10 0 0 1 510 170V135H545" fill="none" stroke="#3ddc84" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M605 135H640" fill="none" stroke="#3ddc84" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="545" y="124" width="60" height="22" rx="5" fill="#c9a27a" stroke="#8a6a48" stroke-width="1.5" />
+<rect x="558" y="124" width="5" height="22" fill="#ff5a36"/>
+<rect x="570" y="124" width="5" height="22" fill="#7a1fff"/>
+<rect x="582" y="124" width="5" height="22" fill="#7a3b1f"/>
+<text x="575" y="116" font-size="12" fill="#cfaeb0" text-anchor="middle" font-weight="400">220–470 Ω</text>
+<rect x="204" y="84" width="12" height="12" rx="2.5" fill="#ff5a66" stroke="#1d0a10" stroke-width="1.5"/>
+<rect x="204" y="174" width="12" height="12" rx="2.5" fill="#9db4cc" stroke="#1d0a10" stroke-width="1.5"/>
+<rect x="634" y="84" width="12" height="12" rx="2.5" fill="#ff5a66" stroke="#1d0a10" stroke-width="1.5"/>
+<rect x="634" y="129" width="12" height="12" rx="2.5" fill="#3ddc84" stroke="#1d0a10" stroke-width="1.5"/>
+<rect x="634" y="174" width="12" height="12" rx="2.5" fill="#9db4cc" stroke="#1d0a10" stroke-width="1.5"/>
+<rect x="364" y="284" width="12" height="12" rx="2.5" fill="#ff5a66" stroke="#1d0a10" stroke-width="1.5"/>
+<rect x="424" y="284" width="12" height="12" rx="2.5" fill="#9db4cc" stroke="#1d0a10" stroke-width="1.5"/>
+<rect x="504" y="284" width="12" height="12" rx="2.5" fill="#3ddc84" stroke="#1d0a10" stroke-width="1.5"/>
+<rect x="554" y="339" width="12" height="12" rx="2.5" fill="#9db4cc" stroke="#1d0a10" stroke-width="1.5"/>
+<rect x="554" y="394" width="12" height="12" rx="2.5" fill="#ffcf5a" stroke="#1d0a10" stroke-width="1.5"/>
+<text x="370" y="318" font-size="14" fill="#ff5a66" text-anchor="middle" font-weight="700">5V</text>
+<text x="430" y="318" font-size="14" fill="#9db4cc" text-anchor="middle" font-weight="700">GND</text>
+<text x="510" y="318" font-size="14" fill="#3ddc84" text-anchor="middle" font-weight="700">D5</text>
+<text x="510" y="334" font-size="11" fill="#a9cdd8" text-anchor="middle" font-weight="400">GPIO14</text>
+<text x="550" y="350" font-size="12" fill="#9db4cc" text-anchor="end" font-weight="600">GND</text>
+<text x="550" y="405" font-size="14" fill="#ffcf5a" text-anchor="end" font-weight="700">D6</text>
+<text x="550" y="421" font-size="11" fill="#a9cdd8" text-anchor="end" font-weight="400">GPIO12</text>
+<path d="M560 345H700V356" fill="none" stroke="#9db4cc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M560 400H700V390" fill="none" stroke="#ffcf5a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M700 390L716 360" fill="none" stroke="#fbeee6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="700" cy="390" r="4" fill="#fbeee6"/>
+<circle cx="700" cy="356" r="4" fill="#fbeee6"/>
+<text x="730" y="372" font-size="15" fill="#fbeee6" text-anchor="start" font-weight="600">Push button</text>
+<text x="730" y="392" font-size="12" fill="#cfaeb0" text-anchor="start" font-weight="400">optional, needs no resistor</text>
+<path d="M330 365H250" fill="none" stroke="#cfaeb0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 10"/>
+<rect x="150" y="343" width="100" height="44" rx="8" fill="none" stroke="#5d3642" stroke-width="1.5" />
+<text x="200" y="370" font-size="15" fill="#cfaeb0" text-anchor="middle" font-weight="600">USB</text>
+<text x="40" y="412" font-size="12" fill="#cfaeb0" text-anchor="start" font-weight="400">Only for flashing, and only while</text>
+<text x="40" y="429" font-size="12" fill="#cfaeb0" text-anchor="start" font-weight="400">the 5 V supply is disconnected.</text>
+<text x="480" y="476" font-size="13" fill="#cfaeb0" text-anchor="middle" font-weight="400">D1 boards: the pin marked 5V, not VIN. A narrow NodeMCU has no 5V pin, there it is VIN.</text>
+</svg>

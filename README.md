@@ -1,127 +1,121 @@
-# Гирлянда на ESP8266 или ESP32
+# Garland
 
-350 адресных лампочек WS2812B спиралью на ёлке, управление с телефона через браузер.
-40 готовых эффектов, ещё 28 с флагами Украины и Латвии и конструктор своих: снегопад, сосульки, салют, флаг,
-карусель, занавес, огоньки по очереди и другие, до трёх слоёв в одном эффекте. Гирлянда знает, где у ёлки фасад, включается на закате, гаснет ночью,
-отсчитывает последнюю минуту года и обновляется по Wi-Fi.
+Firmware and a phone web app for a Christmas tree garland of up to 350 addressable lights, on an
+ESP8266 or an ESP32. No cloud, no account, no app to install: the board serves its own page to any
+browser in the home network.
 
-Эффекты перенесены из [AlexGyver/ChristmasLights](https://github.com/AlexGyver/ChristmasLights)
-(Andrew Tuline, Дмитрий Бикин, AlexGyver).
+![Five effects as the page draws them: Swaying rainbow, Bonfire, Snowfall, Carousel, Flag in the wind](docs/images/hero.webp)
 
-Посмотреть эффекты и собрать свои можно без платы: откройте `web/index.html` в браузере.
+The trees above are not a mock-up. The page runs the same effect code as the board, compiled to
+WebAssembly, so the picture on the phone is what hangs in the room.
 
-## Выбор платы
-
-Плата выбирается одной строкой в начале `platformio.ini`, потом прошивка собирается и заливается как обычно:
-
-```ini
-default_envs = esp8266   ; NodeMCU, D1 и другие платы с ESP-12F
-default_envs = esp32     ; NodeMCU ESP32, ESP32 DevKit
+```
+src/        the firmware: effects, builder, tree geometry, schedule, API
+web/        the page, one HTML file; every build packs it into the firmware
+tools/      update over Wi-Fi · desktop simulator · WebAssembly build
+docs/       this documentation
+platformio.ini   which board to build for, one line
 ```
 
-Оставьте только одну из этих строк. Ножки каждой платы записаны в начале `src/config.h`. Настройки и свои эффекты
-переносятся на другую плату копией: *Backup, updates and Wi-Fi → Save to a file*, потом *Restore from a file*.
-Сеть Wi-Fi и пароль обновлений на новой плате задаются заново.
+## Documentation
 
-На ESP32 прошивка пока только собрана, на настоящей плате она не проверялась.
-
-## Подключение
-
-| ESP8266 | ESP32 | Куда |
-|---|---|---|
-| D5 | D13 | через резистор 220–470 Ом на DIN **первой лампочки** (у макушки или у корня, конец выбирается в настройках) |
-| GND | GND | минус блока питания и минус гирлянды (общий) |
-| **5V** | VIN | плюс блока питания 5 В |
-| D6 | D27 | кнопка на GND, по желанию |
-
-- **5 В подавайте на контакт 5V, а не на VIN**, если плата с ESP8266 в форме Arduino Uno (D1): там VIN и круглый
-  разъём ведут на понижающий преобразователь, ему нужно 9–12 В. На узкой NodeMCU контакта 5V нет, и
-  плюс идёт на VIN.
-- **USB и 5 В от блока не подключайте одновременно:** гирлянда может потянуть ток через порт компьютера.
-- На плате D1 синий светодиод сидит на том же выводе, что и гирлянда (D5, он же D13), и мерцает, пока
-  она работает. Это нормально.
-- **Не питайте гирлянду через плату.** Плюс и минус ведите к лампочкам прямо от блока питания.
-- 350 лампочек на полном белом берут до 21 А. Прошивка сама приглушает свет, чтобы не превысить
-  предел из настроек; сначала он 2 А, то есть гирлянда будет неяркой. Впишите в настройках ток своего
-  блока питания с запасом 10–20 %.
-- Подведите питание и к началу, и к концу гирлянды, а лучше ещё и к середине. Иначе дальние лампочки
-  пожелтеют.
-- Плата выдаёт сигнал 3,3 В. Если первая лампочка мигает или цвета случайные, укоротите провод до неё
-  или поставьте преобразователь уровня 74AHCT125.
-
-## Прошивка
-
-1. Установите [VS Code](https://code.visualstudio.com) и в нём расширение **PlatformIO IDE**.
-2. Откройте эту папку: *File → Open Folder*.
-3. Подключите плату по USB и нажмите **→** (Upload) внизу окна.
-
-Другие пины, порядок цветов или чип лампочек меняются в `src/config.h`. Для Wemos D1 mini замените
-`board = nodemcuv2` на `board = d1_mini` в `platformio.ini`.
-
-## Первый запуск
-
-1. Подключите телефон к сети **Girlyanda-Setup**, пароль `girlyanda`.
-2. Откроется страница настройки. Если нет, зайдите на `http://192.168.4.1`. Выберите домашнюю сеть
-   (только 2,4 ГГц) и введите её пароль.
-3. Верните телефон в домашнюю сеть и откройте **http://girlyanda.local** (на ESP32 **http://girlyanda32.local**).
-   Если не открывается, возьмите IP-адрес в списке устройств роутера (имя то же) или в мониторе порта (115200).
-4. Внизу страницы, в «Настройках», укажите число лампочек и предел тока.
-5. Нажмите **«Настроить стороны»** и встаньте перед ёлкой. Гирлянда покажет огонёк, а вы поймаете его, когда
-   он окажется напротив, примерно на пяти витках. После этого она знает, где верх, фасад и тыл, и сама
-   считает витки. Пройдите мастер заново, если перемотали гирлянду или повернули ёлку.
-
-Закрепите IP-адрес за платой в роутере, чтобы он не менялся. Если роутер выключен, гирлянда продолжает
-светить и сама подключится, когда он появится.
-
-## Обновление по Wi-Fi
-
-Первую прошивку заливают по USB, дальше плату с ёлки снимать не нужно.
-
-1. На странице, в разделе «Копия, обновление и Wi-Fi», задайте пароль. По домашней сети он идёт без
-   шифрования, поэтому не берите тот, что используете где-то ещё.
-2. Соберите прошивку и выберите там же файл `.pio/build/esp8266/firmware.bin` или `.pio/build/esp32/firmware.bin`.
-   То же самое одной командой: `tools/update.sh`. Она сама узнает у гирлянды, какая там плата, и спросит пароль. Для
-   ESP32 добавьте адрес: `tools/update.sh girlyanda32.local`.
-
-Неполный или чужой файл плата не примет и останется на старой версии. Не отключайте питание, пока она
-перезапускается. Если новая версия не выходит в сеть, залейте рабочую по USB. Забытый пароль сбрасывается
-вместе со всеми настройками: `pio run -t erase`, потом обычная заливка.
-
-## Блёстки
-
-Горят поверх любого эффекта. Кнопка *Sparkles* включает и выключает их, значок рядом с ней открывает настройку:
-до шести цветов, сколько лампочек вспыхивает сразу, как долго и насколько сильно.
-
-## Добавить страну
-
-В `src/presets.cpp` допишите цвета в `COUNTRIES`, сверху вниз; повторённый цвет даёт полосу шире. Увеличьте
-`COUNTRIES` в `src/presets.h`, добавьте строку `FLAG_EFFECTS` в `src/effects.cpp` и флажок в `CLOTH` в
-`web/index.html`. Потом `tools/wasm/build.sh` и обычная сборка.
-
-## Язык страницы
-
-По умолчанию английский, русский включается в настройках, *Language · Язык*, отдельно на каждом телефоне. В коде
-все надписи английские, перевод лежит в словаре `RU` в `web/index.html`.
-
-## Кнопка
-
-Один клик включает и выключает, два и три листают эффекты вперёд и назад, четыре переключают блёстки,
-удержание меняет яркость.
-
-## Как устроено
-
-| Файл | Что внутри |
+| | |
 |---|---|
-| `src/effects.cpp` | готовые эффекты, скорость, смена одного эффекта другим |
-| `src/recipe.cpp` | рисунки конструктора: снег, сосульки, салют… |
-| `src/sparkles.cpp` | настройки блёсток; сами они рисуются в `effects.cpp` |
-| `src/geometry.cpp`, `shape.h` | где на ёлке висит каждая лампочка, где фасад и тыл |
-| `src/garland.cpp` | что горит прямо сейчас: эффект, картинки для настройки, яркость, порядок на проводе |
-| `src/schedule.cpp`, `clock.cpp`, `newyear.cpp` | расписание, время и закат, новогодний отсчёт |
-| `src/firmware.cpp` | обновление по Wi-Fi и пароль |
-| `src/presets.cpp` | эффекты стран: набор шаблонов и цвета каждой страны |
-| `src/recipes.cpp`, `settings.cpp`, `store.cpp` | свои эффекты и настройки во флеш-памяти |
-| `src/web.cpp` | API, описан в `web.h` |
-| `web/index.html` | страница; при сборке сама попадает в прошивку |
-| `tools/sim/build.sh` | собирает прошивку для компьютера: страница и API без платы, на `http://127.0.0.1:8266` |
-| `tools/wasm/build.sh` | пересобирает эффекты для ёлки на странице; запускайте после правок в эффектах |
+| [Hardware](docs/hardware.md) | parts, wiring for both boards, how to feed 350 lights, cable cross-sections, fuses |
+| [Getting started](docs/getting-started.md) | choose the board, flash it, join the Wi-Fi, show the garland where the front of the tree is, update it |
+| [User guide](docs/user-guide.md) | every screen of the page and what each setting does |
+| [Effects](docs/effects.md) | the full catalogue with pictures, and the builder for your own |
+| [Architecture](docs/architecture.md) | how a frame is made, how the garland knows where each light hangs, storage, network, updates |
+| [HTTP API](docs/api.md) | every request, field and limit, with examples |
+| [Development](docs/development.md) | the simulator, adding effects, countries and languages |
+| [Troubleshooting](docs/troubleshooting.md) | symptom, reason, fix |
+
+---
+
+## What it does
+
+<table>
+<tr>
+<td width="33%"><img src="docs/images/home.webp" alt="Home screen: the tree, quick buttons and favorite effects"></td>
+<td width="33%"><img src="docs/images/builder.webp" alt="Effect builder: layers, patterns and colors"></td>
+<td width="33%"><img src="docs/images/settings.webp" alt="Settings: eight sections with their current values"></td>
+</tr>
+<tr>
+<td><b>Pick.</b> 40 built-in effects and 28 for the flags of Ukraine and Latvia, in folding groups, with favorites, autoplay, speed and brightness.</td>
+<td><b>Build.</b> Twelve patterns, up to three layers and six colors each. The tree shows every change at once. 16 effects of your own are kept.</td>
+<td><b>Set up.</b> The front of the tree, sparkles, schedule, New Year countdown, current limit, backup and updates.</td>
+</tr>
+</table>
+
+- **It knows the tree.** A two-minute wizard finds the front, the back and the number of turns.
+  Snow then falls down the branches, not along the wire, and the side facing the wall can be dimmed
+  or used to light the wall.
+- **It keeps time.** On at sunset, off at night, a sleep timer, and a countdown on the tree in the
+  last ten seconds of the year.
+- **It survives.** Settings live in flash and are replaced only by a complete copy. Without Wi-Fi the
+  lights go on, and the garland rejoins the network by itself.
+- **It respects the power supply.** You enter the current it may take, and the firmware dims the
+  picture before the limit is passed.
+- **It updates over Wi-Fi**, behind a password, and refuses firmware built for the other board.
+
+## The whole thing in one picture
+
+```mermaid
+flowchart LR
+    phone["Phone or computer<br/>any browser"]
+    ntp["Time servers"]
+    button["Push button<br/>optional"]
+
+    subgraph board["ESP8266 or ESP32"]
+        api["Web page and JSON API"]
+        state["Current state<br/>and schedule"]
+        engine["Effects<br/>+ tree geometry"]
+        flash[("Flash<br/>settings, own effects")]
+    end
+
+    strip["350 × WS2812B<br/>on the tree"]
+    psu["5 V supply"]
+
+    phone <-->|"home Wi-Fi, HTTP"| api
+    ntp -.->|"date and time"| state
+    button --> state
+    api --> state
+    state <--> flash
+    state --> engine
+    engine -->|"one data wire"| strip
+    psu ==> strip
+    psu --> board
+```
+
+## Quick start
+
+1. Wire it up: [Hardware](docs/hardware.md).
+2. Pick the board in the first lines of `platformio.ini`:
+
+   ```ini
+   default_envs = esp8266   ; or esp32
+   ```
+
+3. Connect the board by USB, with the 5 V supply **disconnected**, and flash it:
+
+   ```bash
+   pio run -t upload
+   ```
+
+4. Join the Wi-Fi network `Girlyanda-Setup` (password `girlyanda`) and choose your home network.
+5. Open **http://girlyanda.local**, or **http://girlyanda32.local** on an ESP32.
+
+The long version, with pictures: [Getting started](docs/getting-started.md).
+
+**No board at hand?** Open `web/index.html` in a browser. It is the same page with the same effects;
+only the garland is missing.
+
+## Status
+
+| | |
+|---|---|
+| Version | 2.4 |
+| ESP8266 | runs on a real tree with 350 lights at 30–32 frames a second |
+| ESP32 | builds from the same code, **not yet tried on a real board** |
+| Languages of the page | English, Russian |
+| Lights | WS2812B and other chips that FastLED drives over one wire, 10 to 350 |

@@ -120,29 +120,74 @@ the end the wire starts from drops the old marks, because they no longer fit.
 
 ## 6. Update over Wi-Fi
 
-The first firmware goes over USB. After that the board can stay on the tree.
+The first firmware goes over USB. After that the board can stay on the tree. The phone or computer has to be in the
+same home network.
 
-**Once:** set a password in *Settings → Backup, updates and Wi-Fi*, 8 characters or more. Until then
-updates over Wi-Fi are closed for everybody.
+### Once: set a password
+
+Open *Settings → Backup, updates and Wi-Fi*. Until a password is set, updates over Wi-Fi are closed for everybody.
+
+<img src="images/settings.webp" alt="Settings, with Backup, updates and Wi-Fi as the last but one row" width="240"> <img src="images/update-1.webp" alt="New firmware over Wi-Fi: a field for the new password and the button Set password" width="380">
 
 > [!IMPORTANT]
 > The password crosses the home network unencrypted. Do not reuse one from anywhere else.
 
-**Every time**, either of the two:
+### Every time, from the terminal
+
+One command builds the firmware and sends it:
 
 ```bash
 tools/update.sh                      # girlyanda.local
 tools/update.sh girlyanda32.local    # any other address
 ```
 
-The script asks the garland which board it is, builds that version, asks for the password and sends it.
-Or build with `pio run` and choose the file on the page: `.pio/build/esp8266/firmware.bin` or
-`.pio/build/esp32/firmware.bin`.
+It asks the garland which board it is, builds that version, and then asks for the password, which is not shown while
+you type:
 
-The old version stays in place until the new one has arrived completely. A file that is cut short, is not
-firmware, or is built for the other board is refused. Do not cut the power while the garland restarts.
+```
+Building for esp8266
+...
+Flash: [=====     ]  52.3% (used 546155 bytes from 1044464 bytes)
+========================= [SUCCESS] Took 1.55 seconds =========================
+Password for updates (set on the garland page):
+Done, the garland is restarting.
+```
 
-**Forgot the password?** Erase everything over USB and start again, Wi-Fi and own effects included:
+### Every time, from the page
+
+Build with `pio run`. The file is `.pio/build/esp8266/firmware.bin` or `.pio/build/esp32/firmware.bin`. The folder `.pio`
+is hidden: on a Mac press **⌘ ⇧ .** in the file dialog to see it.
+
+<table>
+<tr>
+<td width="33%"><img src="images/update-2.webp" alt="The file firmware.bin is chosen and the password typed"></td>
+<td width="33%"><img src="images/update-3.webp" alt="Sending: 45 %. Keep the garland on."></td>
+<td width="33%"><img src="images/update-4.webp" alt="Done, the garland is restarting. This page will reload by itself."></td>
+</tr>
+<tr>
+<td><b>1.</b> Choose the file, type the password, press <b>Update</b>.</td>
+<td><b>2.</b> Wait. The picture on the tree stands still meanwhile.</td>
+<td><b>3.</b> The garland goes dark, restarts, and the page reloads after 15 seconds.</td>
+</tr>
+</table>
+
+The line *Version … is installed* above the form then shows the new number. Do not cut the power while the garland restarts.
+
+### If it is refused
+
+<img src="images/update-wrong.webp" alt="This file does not fit. It has to be firmware.bin built for ESP8266." width="380">
+
+The old version stays in place until the new one has arrived completely. A file that is cut short, is not firmware, or
+is built for the other board is not accepted, and nothing changes. After a wrong password wait 3 seconds. More in
+[Troubleshooting](troubleshooting.md#updates).
+
+> [!NOTE]
+> Garlands with version 2.3 or older do not check the board yet. Send them files for the ESP8266 only; `tools/update.sh`
+> does so by itself.
+
+### Forgot the password?
+
+Erase everything over USB and start again, Wi-Fi and own effects included:
 
 ```bash
 pio run -t erase

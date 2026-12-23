@@ -168,7 +168,7 @@ finding a dead light or the point to bring power to. *Cycle all colors* shows re
 
 - **Save to a file** keeps all settings, favorites and own effects in one JSON file.
 - **Restore from a file** puts them back. It **replaces** the effects of your own that are on the garland.
-- **New firmware**: [Getting started](getting-started.md#6-update-over-wi-fi).
+- **New firmware**: [step by step, with pictures](getting-started.md#6-update-over-wi-fi).
 - **Change Wi-Fi network** forgets the current one and restarts into the setup page. Everything else stays.
 
 The backup holds neither the Wi-Fi network nor the update password.

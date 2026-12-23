@@ -54,8 +54,9 @@ flowchart TB
 **Only `garland.cpp` changes the lights.** The browser, the button and the timetable all go through it, so they
 always agree on the current state, and there is one place that decides what is shown.
 
-Nothing blocks. `loop()` calls three `tick()` functions, each does a small piece of work and returns. That is why
-the lights go on while the Wi-Fi is being searched for or a page is being sent.
+`loop()` calls three `tick()` functions, each does a small piece of work and returns, so the lights go on while the
+Wi-Fi is being searched for. Two things do hold the loop up, because the web server handles them in one go: sending the
+page, which takes about a second, and receiving new firmware. The picture stands still until they are done.
 
 ## From a tap to the light
 

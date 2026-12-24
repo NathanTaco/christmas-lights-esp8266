@@ -28,7 +28,7 @@ A page opens in the browser:
 
 1. Turn on some music and put the computer near the speakers.
 2. Press **Listen** and allow the microphone. The columns start to jump.
-3. Choose an effect under *On the tree*, or on the phone in *Built-in effects → Music*.
+3. Choose an effect under *On the tree*, or on the phone in the group *Music*.
 
 The page may stay in the background. If it is open in several tabs, the one where *Listen* was pressed last is heard.
 **Ctrl+C** in the terminal ends the program; until then the computer does not go to sleep.

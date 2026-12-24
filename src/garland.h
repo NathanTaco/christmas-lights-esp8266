@@ -28,6 +28,7 @@ bool configure(Settings next);
 void showDraft(const Recipe &recipe);  // on the tree at once, not stored
 uint8_t saveRecipe(uint8_t id, const Recipe &recipe);
 void removeRecipe(uint8_t id);
+void removeGroup(uint8_t number);  // see groups.h
 
 // Pictures for setting the garland up. They give way to the effect after a while
 // without news from the browser, and light up even a garland that is off.

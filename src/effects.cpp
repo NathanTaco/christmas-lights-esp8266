@@ -22,6 +22,26 @@ uint32_t lastRenderAt = 0;
 // The same clock without rounding to TICK_MS, in hundredths of a millisecond.
 uint32_t exactTime() { return animationMs * 100 + tickDebt; }
 
+// And in whole milliseconds, for effects made of layers.
+uint32_t layerTime() { return animationMs + tickDebt / 100; }
+
+// A strobe counts in frames, see recipe.cpp. How long one takes is measured: it depends on
+// the board, on the number of lights and on how much there is to draw.
+constexpr uint32_t SHORTEST_FLASH_MS = 40;  // no more than 25 flashes a second, whatever the speed
+uint32_t usualFrame = 17 * 256;             // real time, in 1/256 ms
+uint32_t settledFrame = 17 * 256;           // the same, but it only moves when the change is a real one
+Pace pace;
+
+void measureFrame(uint32_t passed, uint32_t animated) {
+  if (passed == 0) return;
+  // One long frame, as after a web request, says little about the others.
+  usualFrame += static_cast<int32_t>(min(passed * 256, usualFrame * 3 / 2) - usualFrame) / 32;
+  if (usualFrame > settledFrame + 384 || usualFrame + 384 < settledFrame) settledFrame = usualFrame;
+  pace.last = animated;
+  pace.usualSixteenths = max<uint32_t>(usualFrame * speedPercent / 1600, 1);
+  pace.shortest = max(SHORTEST_FLASH_MS * 256, settledFrame * 9 / 4) * speedPercent / 25600;
+}
+
 // ---- Layers ----------------------------------------------------------------
 
 // One running effect: its pixels plus its parameters. A wipe shows two of them
@@ -507,6 +527,7 @@ void advance() {
   const uint32_t now = millis();
   const uint32_t passed = min<uint32_t>(now - lastRenderAt, MAX_CATCH_UP_MS);
   lastRenderAt = now;
+  const uint32_t before = layerTime();
   tickDebt += passed * speedPercent;
 
   const uint32_t startedAt = micros();
@@ -520,6 +541,7 @@ void advance() {
       break;
     }
   }
+  measureFrame(passed, layerTime() - before);
 }
 
 void updatePaletteAndDirection() {
@@ -548,7 +570,7 @@ void finishLayer(Layer &l) {
   if (l.id == 19 || l.id == 21 || l.id == 34) rainbow_march(l);
   if (music::isMusic(l.id)) return music::render(l.id, l.px, leds, tree);
   if (!isRecipe(l.id)) return;
-  if (const Recipe *recipe = recipes::find(l.id)) recipe->render(l.px, leds, tree, animationMs);
+  if (const Recipe *recipe = recipes::find(l.id)) recipe->render(l.px, leds, tree, layerTime(), pace);
 }
 
 CRGB pixelOf(const Layer &l, uint16_t i) {
@@ -682,9 +704,19 @@ const Info LIST[] PROGMEM = {
     {music::FIRST_ID + 2, "Music", "Bass rings"},
     {music::FIRST_ID + 3, "Music", "Pulse"},
     {music::FIRST_ID + 4, "Music", "Loudness"},
+
+    // In the order of STROBES in presets.cpp. Groups go by their number, so a new one belongs
+    // at the end of this list.
+#define STROBE(number, name) {presets::STROBE_FIRST_ID + number, "Strobe", name}
+    STROBE(0, "White flashes"), STROBE(1, "Double flash"), STROBE(2, "Color flashes"), STROBE(3, "Police lights"),
+    STROBE(4, "Paparazzi"), STROBE(5, "Lightning"), STROBE(6, "Flashing levels"), STROBE(7, "Flashing whirl"),
+    STROBE(8, "Blackouts"), STROBE(9, "Frozen snow"), STROBE(10, "Build-up"), STROBE(11, "Fast strobe"),
+#undef STROBE
 };
 const uint8_t COUNT = sizeof(LIST) / sizeof(LIST[0]);
-static_assert(presets::END_ID <= music::FIRST_ID && music::FIRST_ID + music::COUNT <= recipes::DRAFT_ID, "the ids overlap");
+static_assert(presets::END_ID <= music::FIRST_ID && music::FIRST_ID + music::COUNT <= recipes::DRAFT_ID &&
+                  recipes::FIRST_ID + recipes::SLOTS <= presets::STROBE_FIRST_ID,
+              "the ids overlap");
 
 Info info(uint8_t i) {
   Info line;
@@ -702,7 +734,7 @@ bool exists(uint8_t id) {
 }
 
 uint8_t groupOf(uint8_t id) {
-  if (id >= recipes::FIRST_ID) return OWN_GROUP;
+  if (recipes::isOwn(id)) return OWN_GROUP;
   uint8_t group = 0;
   Info before{};
   for (uint8_t i = 0; i < COUNT; i++) {
@@ -718,19 +750,17 @@ uint8_t groupOf(uint8_t id) {
 // which makes autoplay more varied. Countries and music keep to themselves: they
 // appear only when somebody asks for them.
 uint8_t neighbour(uint8_t id, int8_t step) {
-  constexpr uint8_t END = recipes::FIRST_ID + recipes::SLOTS;
   const auto keepsToItself = [](uint8_t id) { return presets::isPreset(id) || music::isMusic(id); };
   const uint8_t own = keepsToItself(id) ? groupOf(id) : 0;
   do {
-    id = (id + END + step) % END;
+    id += step;  // 0 and 255 are neighbours too
   } while (id == recipes::DRAFT_ID || !exists(id) || (own ? groupOf(id) != own : keepsToItself(id)));
   return id;
 }
 
 uint8_t nextInGroup(uint8_t id, uint8_t group) {
-  constexpr uint8_t END = recipes::FIRST_ID + recipes::SLOTS;
-  for (uint8_t tries = 0; tries < END; tries++) {
-    id = (id + 1) % END;
+  for (uint8_t tries = 0; tries < 255; tries++) {
+    id++;
     if (id != recipes::DRAFT_ID && exists(id) && groupOf(id) == group) return id;
   }
   return id;  // an empty group: stay

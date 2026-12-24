@@ -10,6 +10,10 @@
 //   GET  /api/recipes  effects made in the browser: [{"id":100,"name":"...","layers":["..."]}]
 //   POST /api/recipes  name, l0..l2 (see LayerSpec::parse), id to replace; plays the effect
 //   POST /api/recipes/remove   id
+//   GET  /api/groups   {"order":[0,100,3],"own":[{"id":101,"name":"...","effects":[39,100]}]}
+//   POST /api/groups   name, effects=<ids>, id to replace; answers with all groups, like the next two
+//   POST /api/groups/remove    id
+//   POST /api/groups/order     order=<numbers>, empty = the usual one
 //   POST /api/draft    l0..l2: show on the tree without saving
 //   POST /api/show     setup pictures, see changeShow()
 //   POST /api/password old, new: the password for new firmware

@@ -112,11 +112,12 @@ An effect made of moving shapes is usually easier as a pattern of the builder.
 1. `COUNTRIES` in `src/presets.cpp`: the colors, top to bottom. A repeated color makes a wider stripe. The first text is for
    flags, the second for everything else.
 2. `COUNTRIES` in `src/presets.h`: raise the number.
-3. `LIST` in `src/effects.cpp`: one more `FLAG_EFFECTS` line, starting `PER_COUNTRY` higher than the last.
+3. `LIST` in `src/effects.cpp`: one more `FLAG_EFFECTS` line, starting `PER_COUNTRY` higher than the last. Put it at the very
+   end of the list: autoplay remembers a group by its number.
 4. `CLOTH` in `web/index.html`: the little flag next to the name. Add the Russian name to `RU`.
 5. Rebuild the WebAssembly.
 
-There is room for **one more**: three countries take the ids up to 83, and music begins at 90. The build stops if they meet. The name can have up to
+There is room for **one more**: three countries take the ids up to 83, and music begins at 90; the strobes are far away, from 140. The build stops if any of them meet. The name can have up to
 eight letters, because the whole `Countries/…` has to fit into 18.
 
 Colors on a garland are not the colors of a screen: the light is brighter and paler. Dark ones have to be chosen by

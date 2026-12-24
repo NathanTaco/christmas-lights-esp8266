@@ -4,6 +4,7 @@
 #include "effects.h"
 #include "firmware.h"
 #include "garland.h"
+#include "groups.h"
 #include "http_server.h"
 #include "music.h"
 #include "presets.h"
@@ -38,7 +39,7 @@ class JsonFields {
 
 String favoritesOf(const Settings &s) {
   String list = "[";
-  for (uint8_t id = 0; id < recipes::FIRST_ID + recipes::SLOTS; id++) {
+  for (uint16_t id = 0; id < 256; id++) {
     if (!s.isFavorite(id)) continue;
     if (list.length() > 1) list += ',';
     list += String(id);
@@ -119,7 +120,7 @@ void sendState() {
 String layersOf(const Recipe &recipe) {
   String json = "\"layers\":[";
   for (uint8_t i = 0; i < recipe.layerCount; i++) {
-    char text[80];
+    char text[LayerSpec::TEXT_BYTES];
     recipe.layers[i].print(text, sizeof(text));
     if (i) json += ',';
     json += '"';
@@ -152,44 +153,89 @@ void sendEffects() {
 }
 
 void sendRecipes() {
-  String json;
-  json.reserve(4000);
-  json += '[';
-  for (uint8_t id = recipes::FIRST_ID; id < recipes::FIRST_ID + recipes::SLOTS; id++) {
+  server.sendHeader("Cache-Control", "no-store");
+  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  server.send(200, "application/json", "[");
+  bool isFirst = true;
+  for (uint8_t id = recipes::FIRST_ID; recipes::isOwn(id); id++) {
     const Recipe *recipe = recipes::find(id);
     if (!recipe) continue;
-    if (json.length() > 1) json += ',';
+    String json = isFirst ? "" : ",";
+    isFirst = false;
     json += "{\"id\":";
     json += String(id);
     json += ",\"name\":\"";
-    json += recipe->name;  // cleaned by readRecipe()
+    json += recipe->name;  // cleaned by readName()
     json += "\",";
     json += layersOf(*recipe);
     json += '}';
+    server.sendContent(json);
   }
-  json += ']';
+  server.sendContent("]");
+  server.sendContent("");
+}
+
+String listOf(const uint8_t *numbers, uint8_t count) {
+  String json = "[";
+  for (uint8_t i = 0; i < count; i++) {
+    if (i) json += ',';
+    json += String(numbers[i]);
+  }
+  return json + ']';
+}
+
+void sendGroups() {
   server.sendHeader("Cache-Control", "no-store");
-  server.send(200, "application/json", json);
+  server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  server.send(200, "application/json", String("{\"order\":") + listOf(groups::order().numbers, groups::order().count) + ",\"own\":[");
+  bool isFirst = true;
+  for (uint8_t number = groups::FIRST; groups::isOwn(number); number++) {
+    const groups::Group *group = groups::find(number);
+    if (!group) continue;
+    String json = isFirst ? "" : ",";
+    isFirst = false;
+    json += "{\"id\":";
+    json += String(number);
+    json += ",\"name\":\"";
+    json += group->name;  // cleaned by readName()
+    json += "\",\"effects\":";
+    json += listOf(group->effects, group->count);
+    json += '}';
+    server.sendContent(json);
+  }
+  server.sendContent("]}");
+  server.sendContent("");
 }
 
 void sendError(const char *what) {
   server.send(400, "application/json", String("{\"error\":\"") + what + "\"}");
 }
 
-// Reads "name" and the layers "l0".."l2" of the request.
-bool readRecipe(Recipe &recipe) {
+// The field "id"; 0 when it is absent or no number an effect or a group can have.
+uint8_t idOf() {
+  const long id = server.arg("id").toInt();
+  return id > 0 && id <= 255 ? id : 0;
+}
+
+// Reads "name" of the request without anything that would have to be escaped in JSON.
+void readName(char (&out)[Recipe::NAME_BYTES]) {
   const String name = server.arg("name");
   uint8_t used = 0;
   for (size_t i = 0; i < name.length() && used < Recipe::NAME_BYTES - 1; i++) {
     const char c = name[i];
-    if (static_cast<uint8_t>(c) >= ' ' && c != '"' && c != '\\') recipe.name[used++] = c;
+    if (static_cast<uint8_t>(c) >= ' ' && c != '"' && c != '\\') out[used++] = c;
   }
   // Do not leave half of a multi-byte letter at the end.
   if (used == Recipe::NAME_BYTES - 1) {
-    while (used && (recipe.name[used - 1] & 0xC0) == 0x80) used--;
-    if (used && (recipe.name[used - 1] & 0x80)) used--;
+    while (used && (out[used - 1] & 0xC0) == 0x80) used--;
+    if (used && (out[used - 1] & 0x80)) used--;
   }
-  recipe.name[used] = 0;
+  out[used] = 0;
+}
+
+// Reads "name" and the layers "l0".."l2" of the request.
+bool readRecipe(Recipe &recipe) {
+  readName(recipe.name);
 
   const char *fields[Recipe::MAX_LAYERS] = {"l0", "l1", "l2"};
   for (const char *field : fields) {
@@ -204,7 +250,7 @@ void saveRecipe() {
   Recipe recipe;
   if (!readRecipe(recipe)) return sendError("layers");
   if (recipe.name[0] == 0) return sendError("name");
-  const uint8_t id = garland::saveRecipe(server.arg("id").toInt(), recipe);
+  const uint8_t id = garland::saveRecipe(idOf(), recipe);
   if (!id) return sendError("full");
   sendState();
 }
@@ -217,7 +263,7 @@ void showDraft() {
 }
 
 void removeRecipe() {
-  garland::removeRecipe(server.arg("id").toInt());
+  garland::removeRecipe(idOf());
   sendState();
 }
 
@@ -278,18 +324,51 @@ bool readColor(const String &text, uint8_t *color) {
   return true;
 }
 
-bool readFavorites(const String &text, Settings &s) {
-  memset(s.favorites, 0, sizeof(s.favorites));
+// Calls take(number) for every number of "1,2,3"; false when the text is wrong or take() refuses.
+template <typename Take>
+bool readList(const String &text, Take take) {
   const char *at = text.c_str();
   while (*at) {
     char *end;
     if (*at < '0' || *at > '9') return false;
-    const long id = strtol(at, &end, 10);
-    if (id >= recipes::FIRST_ID + recipes::SLOTS || (*end && *end != ',')) return false;
-    s.setFavorite(id, true);
+    const long number = strtol(at, &end, 10);
+    if (number > 255 || (*end && *end != ',') || !take(static_cast<uint8_t>(number))) return false;
     at = *end ? end + 1 : end;
   }
   return true;
+}
+
+bool readFavorites(const String &text, Settings &s) {
+  memset(s.favorites, 0, sizeof(s.favorites));
+  memset(s.moreFavorites, 0, sizeof(s.moreFavorites));
+  return readList(text, [&](uint8_t id) {
+    s.setFavorite(id, true);
+    return true;
+  });
+}
+
+void saveGroup() {
+  groups::Group group;
+  readName(group.name);
+  if (group.name[0] == 0) return sendError("name");
+  const bool good = readList(server.arg("effects"), [&](uint8_t id) {
+    return id != recipes::DRAFT_ID && effects::exists(id) && group.add(id);
+  });
+  if (!good) return sendError("effects");
+  if (!groups::save(idOf(), group)) return sendError("full");
+  sendGroups();
+}
+
+void removeGroup() {
+  garland::removeGroup(idOf());
+  sendGroups();
+}
+
+void arrangeGroups() {
+  groups::Order order;
+  if (!readList(server.arg("order"), [&](uint8_t number) { return order.add(number); })) return sendError("order");
+  groups::setOrder(order);
+  sendGroups();
 }
 
 void changeState() {
@@ -326,7 +405,7 @@ void changeState() {
   read.number("wipeTime", 0, MAX_WIPE_TENTHS, next.wipeTenths);
   read.number("seconds", MIN_AUTOPLAY_SECONDS, MAX_AUTOPLAY_SECONDS, next.autoplaySeconds);
   read.text("favorites", [&](const String &text) { return readFavorites(text, next); });
-  read.number("group", 0, effects::OWN_GROUP, next.playGroup);
+  read.number("group", 0, groups::FIRST + groups::SLOTS - 1, next.playGroup);
   read.number("current", MIN_MILLIAMPS, MAX_MILLIAMPS, next.maxMilliamps);
   read.number("warmth", 0, 100, next.warmth);
   read.number("powerUp", 0, static_cast<long>(PowerUp::Count) - 1, next.powerUp);
@@ -460,6 +539,10 @@ void begin() {
   server.on("/api/recipes", HTTP_GET, sendRecipes);
   server.on("/api/recipes", HTTP_POST, saveRecipe);
   server.on("/api/recipes/remove", HTTP_POST, removeRecipe);
+  server.on("/api/groups", HTTP_GET, sendGroups);
+  server.on("/api/groups", HTTP_POST, saveGroup);
+  server.on("/api/groups/remove", HTTP_POST, removeGroup);
+  server.on("/api/groups/order", HTTP_POST, arrangeGroups);
   server.on("/api/draft", HTTP_POST, showDraft);
   server.on("/api/show", HTTP_POST, changeShow);
   server.on("/api/password", HTTP_POST, changePassword);

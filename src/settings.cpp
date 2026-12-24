@@ -3,13 +3,18 @@
 #include <math.h>
 
 #include "effects.h"
+#include "groups.h"
 #include "store.h"
 
 namespace {
 
 constexpr char PATH[] = "/settings2.bin";  // change the number if anything but the end of Settings changes
+// What older versions stored, the latest one first.
+constexpr size_t SIZE_BEFORE_MORE_FAVORITES = 204;
 constexpr size_t SIZE_BEFORE_SPARKLES = 180;
-static_assert(offsetof(Settings, sparkleLook) == SIZE_BEFORE_SPARKLES, "older records no longer fit");
+static_assert(offsetof(Settings, moreFavorites) == SIZE_BEFORE_MORE_FAVORITES &&
+                  offsetof(Settings, sparkleLook) == SIZE_BEFORE_SPARKLES,
+              "older records no longer fit");
 constexpr uint32_t SAVE_DELAY_MS = 4000;
 
 // What the first firmware stored, see importOld().
@@ -58,9 +63,9 @@ Settings importOld() {
 }  // namespace
 
 void Settings::setFavorite(uint8_t id, bool on) {
-  if (id / 8 >= FAVORITE_BYTES) return;
+  uint8_t &bits = id / 8 < FAVORITE_BYTES ? favorites[id / 8] : moreFavorites[id / 8 - FAVORITE_BYTES];
   const uint8_t bit = 1 << id % 8;
-  favorites[id / 8] = on ? favorites[id / 8] | bit : favorites[id / 8] & ~bit;
+  bits = on ? bits | bit : bits & ~bit;
 }
 
 bool Settings::fitShape() {
@@ -82,14 +87,14 @@ bool Settings::isValid() const {
 namespace settings {
 
 Settings load() {
-  Settings stored;
-  if (!store::read(PATH, &stored, sizeof(stored))) {
-    stored = Settings();
-    if (!store::read(PATH, &stored, SIZE_BEFORE_SPARKLES)) return importOld();
+  for (const size_t size : {sizeof(Settings), SIZE_BEFORE_MORE_FAVORITES, SIZE_BEFORE_SPARKLES}) {
+    Settings stored;
+    if (!store::read(PATH, &stored, size)) continue;
+    // Took a byte that was unused before: older records may hold anything there.
+    if (stored.playGroup > effects::OWN_GROUP && !groups::find(stored.playGroup)) stored.playGroup = 0;
+    return stored.isValid() ? stored : Settings();
   }
-  // Took a byte that was unused before: older records may hold anything there.
-  if (stored.playGroup > effects::OWN_GROUP) stored.playGroup = 0;
-  return stored.isValid() ? stored : Settings();
+  return importOld();
 }
 
 void saveSoon(const Settings &value) {

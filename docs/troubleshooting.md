@@ -41,4 +41,4 @@ Two quick checks tell most problems apart:
 | *This file does not fit* | built for the other board, or not `firmware.bin` | the page says which board it needs; `tools/update.sh` picks the right one |
 | Forgotten password | | [erase over USB](getting-started.md#6-update-over-wi-fi). It takes all settings along, so save a backup first |
 | The new version does not come online | | flash a working one over USB, with the 5 V supply disconnected |
-| *No room left* when saving an effect | 16 are the most | delete one; its *Effect code* can be kept as text |
+| *No room left* when saving an effect | 32 are the most | delete one; its *Effect code* can be kept as text |

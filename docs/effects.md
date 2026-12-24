@@ -1,11 +1,12 @@
 # Effects
 
-45 built-in effects, 14 for each country, and a builder for your own. The pictures are taken from the page,
+45 built-in effects, 14 for each country, 12 strobes, and a builder for your own. The pictures are taken from the page,
 which draws them with the code that runs on the board. See them move, without a garland, in the
 [demo](https://nathantaco.github.io/christmas-lights-esp8266/web/).
 
-- [Catalogue](#catalogue): [Music](#music) · [Rainbow](#rainbow) · [Fire](#fire) · [Lights in motion](#lights-in-motion) · [Shimmer](#shimmer) · [Waves](#waves) · [Running stripes](#running-stripes) · [Countries](#countries)
+- [Catalogue](#catalogue): [Music](#music) · [Strobe](#strobe) · [Rainbow](#rainbow) · [Fire](#fire) · [Lights in motion](#lights-in-motion) · [Shimmer](#shimmer) · [Waves](#waves) · [Running stripes](#running-stripes) · [Countries](#countries)
 - [The builder](#the-builder)
+- [Every setting of a strobe](#every-setting-of-a-strobe)
 - [Ten samples](#ten-samples)
 - [Sharing an effect](#sharing-an-effect)
 
@@ -22,6 +23,21 @@ The number in brackets is the effect id, used by the [HTTP API](api.md).
 Spectrum (90) · Equalizer (91) · Bass rings (92) · Pulse (93) · Loudness (94)
 
 They dance to the music in the room when a computer listens: [Music](music.md). Without one they have a beat of their own.
+
+### Strobe
+
+![White flashes, Double flash, Color flashes, Police lights, Paparazzi, Lightning, Flashing levels, Flashing whirl, Blackouts, Frozen snow, Build-up, Fast strobe](images/effects-strobe.webp)
+
+White flashes (140) · Double flash (141) · Color flashes (142) · Police lights (143) · Paparazzi (144) ·
+Lightning (145) · Flashing levels (146) · Flashing whirl (147) · Blackouts (148) · Frozen snow (149) · Build-up (150) ·
+Fast strobe (151)
+
+> [!WARNING]
+> Fast flashes can cause seizures in people with photosensitive epilepsy. Up to three a second over the whole tree is
+> considered safe. *Lightning*, *Build-up* and *Fast strobe* are faster, and so is anything at a higher speed.
+
+They are made of layers: *Customize* opens a copy in the builder, where [every setting](#every-setting-of-a-strobe) can be
+changed. The small pictures on the page do not flash.
 
 ### Rainbow
 
@@ -115,6 +131,7 @@ go through the colors in order.
 | **Curtain** | opens in | width | repeats, up to 8 | yes | from the center · to the center |
 | **Flag** | a wave passes in | wave height | waves around the tree, up to 8 | softness of the borders | wind to the right · to the left |
 | **Rainbow** | a wave takes | width of the shift | waves on the tree, up to 8 | color the white too | down · up |
+| **Strobe** | pause between series | length of a flash | parts of the tree, up to 20 | dies away | [and more](#every-setting-of-a-strobe) |
 
 Every layer also has a **brightness** of its own; a background at 30–40 % leaves room for what moves over it.
 
@@ -129,7 +146,36 @@ Every layer also has a **brightness** of its own; a background at 30–40 % leav
   Latvia, 2 : 1 : 2, is carmine, carmine, white, carmine, carmine.
 - **Taking turns** deals the lights out like cards: every light has its turn before any comes up again.
 
-The garland holds 16 effects of your own.
+**Save** keeps the changes in the effect. **As new**, next to it, asks for another name and saves a copy; the effect you started from stays as it was.
+The garland holds 32 effects of your own.
+
+## Every setting of a strobe
+
+Only the settings that change something at the moment are on the screen: the order, for example, appears once the tree is divided into
+parts.
+
+| Setting | | |
+|---|---|---|
+| **A flash** | shines · shows the other layers · darkens the other layers | The last two work on the layers before it and need no colors of their own. As the first layer a strobe can shine or go dark |
+| **Flashes a second** | 1–25 | multiplied by the speed of the garland, but never more than 25 |
+| **Length of a flash** | from one frame, 17 ms | short ones freeze the picture |
+| **Dies away** | at once – 100 % | how much of the time until the next flash the light takes to go out |
+| **Light between the flashes** | 0–100 % | with *darkens*: how much is left during a flash |
+| **What flashes** | whole tree · random lights · levels · sectors · pieces of the wire · spots | |
+| **How many** | 2–20 parts, 1–20 spots, 3–100 % of the lights | |
+| **Order** | all together · one by one, either way · every other one · a random one · each in its own rhythm | random lights and spots have the first and the last |
+| **Flashes in a series** | without pauses, 1–20 | |
+| **Pause between series** | 0.2–60 s | |
+| **A series speeds up** | 0–100 % | at 100 % it begins four times slower than it ends |
+| **The place changes** | with every flash · with every series | the next part, or other lights and spots |
+| **Uneven rhythm** | 0–100 % | flashes and series come a little late, some not at all |
+| **The color changes** | with every flash · with every series · each part its own · at random | with two colors or more |
+| **Layer brightness** | 5–100 % | |
+
+- **Two sectors, one by one, three flashes in a series, place and color with every series** is a police car.
+- **Snowfall first, then a strobe that shows the other layers** makes snow hang in the air.
+- **An ESP8266 with 350 lights draws 32 frames a second** and gets to about 14 flashes; faster ones would melt into steady light.
+- **White flashes over the whole tree need the most current.** The [limit](lights.md) dims them if the power supply is small.
 
 ## Ten samples
 

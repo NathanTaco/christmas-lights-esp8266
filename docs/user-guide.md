@@ -15,8 +15,8 @@ can have it open at the same time.
 
 <img src="images/home.webp" alt="Home screen with the tree, quick buttons, favorites and the bar at the bottom" width="300" align="right">
 
-**The tree** shows the effect that is on the real one. The arrows step through all effects, the button in the
-corner makes the picture larger. *Edit* appears for effects of your own, *Customize* for those of a country:
+**The tree** shows the effect that is on the real one. The arrows step through all effects in the order of the page, the button in the
+corner makes the picture larger. *Edit* appears for effects of your own, *Customize* for flags and strobes:
 it opens a copy in the [builder](effects.md#the-builder).
 
 **The bar at the bottom** is always there:
@@ -30,7 +30,7 @@ it opens a copy in the [builder](effects.md#the-builder).
 **Quick buttons:**
 
 - **Autoplay** goes through the effects one by one. With favorites marked, only through them. Flags of
-  countries and [music](music.md) stay out of it unless they are favorites.
+  countries, [music](music.md) and [strobes](effects.md#strobe) stay out of it unless they are favorites.
 - **Sparkles** scatters flashes over any effect. The button next to it opens their settings.
 - **Timer** switches the garland off in 30 minutes, 1 hour or 2 hours.
 
@@ -44,7 +44,7 @@ On a wide screen the tree takes the left half and the effects the right one:
 
 ## Groups of effects
 
-<img src="images/groups.webp" alt="Folded groups: countries and built-in effects, with the playing one highlighted" width="300" align="right">
+<img src="images/groups.webp" alt="Groups: Favorites and My effects folded, a group of one's own called Party open" width="300" align="right">
 
 Tap a heading to fold or unfold a group; the phone remembers it. A folded group lists what is inside, and
 the one with the current effect says so in yellow.
@@ -54,9 +54,11 @@ the one with the current effect says so in yellow.
 | Group | Effects |
 |---|---:|
 | Favorites | those with a star |
-| My effects | up to 16, ten samples to start with |
-| Countries: Ukraine, Latvia | 14 each |
+| My effects | up to 32, ten samples to start with |
+| groups of your own | up to 12 |
+| Ukraine, Latvia | 14 each |
 | Music | 5, they [listen through a computer](music.md) |
+| Strobe | 12, only when you ask for them |
 | Rainbow | 5 |
 | Fire | 2 |
 | Lights in motion | 9 |
@@ -65,6 +67,25 @@ the one with the current effect says so in yellow.
 | Running stripes | 7 |
 
 All of them, with pictures: [Effects](effects.md).
+
+<br clear="right">
+
+### Arrange them, make your own
+
+<img src="images/arrange.webp" alt="The screen Groups: every group with a handle, one opened with the buttons To the top, Higher, Lower" width="260" align="right">
+
+**Groups**, next to the heading *Effects*, opens the list of all groups.
+
+- **Drag a group** by the lines on the right. Or tap its name for *To the top*, *Higher* and *Lower*.
+- **Create group** starts one of your own. Give it a name and tap the effects: ready-made ones, your own, flags, music,
+  anything. The numbers on them show the order in which the group plays. Up to 40 effects in one group.
+- **The pencil** changes a group of yours or deletes it. Its effects stay where they were.
+- **Usual order** puts everything back, your groups stay.
+
+An effect can be in as many groups as you like. The order and the groups are kept by the garland, so every phone sees the
+same; only which groups are folded is a matter of each phone.
+
+<img src="images/group.webp" alt="New group: effects with the numbers 1, 2 and 3 on them" width="260">
 
 <br clear="right">
 
@@ -184,8 +205,8 @@ How to choose the limit: [Setting up the lights](lights.md#current).
 
 <img src="images/panel-service.webp" alt="Backup, updates and Wi-Fi" width="300" align="right">
 
-- **Save to a file** keeps all settings, favorites and own effects in one JSON file.
-- **Restore from a file** puts them back. It **replaces** the effects of your own that are on the garland.
+- **Save to a file** keeps all settings, favorites, own effects and groups in one JSON file.
+- **Restore from a file** puts them back. It **replaces** the effects and groups of your own that are on the garland.
 - **New firmware**: [step by step, with pictures](getting-started.md#6-update-over-wi-fi).
 - **Change Wi-Fi network** forgets the current one and restarts into the setup page. Everything else stays.
 
@@ -215,7 +236,7 @@ It works without a phone and without Wi-Fi.
 
 | Kept | Lost |
 |---|---|
-| all settings, favorites and saved effects | the effect being edited and not yet saved |
+| all settings, favorites, saved effects and groups | the effect being edited and not yet saved |
 | the chosen effect | which effect autoplay had reached |
 | whether it was on, if set to *As before* | the sleep timer |
 

@@ -1,11 +1,14 @@
 #include "recipes.h"
 
+#include <memory>
+#include <new>
+
 #include "presets.h"
 #include "store.h"
 
 namespace {
 
-constexpr char PATH[] = "/recipes1.bin";  // change the number when Recipe changes shape
+constexpr char PATH[] = "/recipes2.bin";  // change the number when Recipe changes shape
 
 Recipe slots[recipes::SLOTS];
 Recipe draft;
@@ -42,6 +45,47 @@ void fillWithSamples() {
   }
 }
 
+// What version 2.8 and older ones stored: layers without the numbers of a strobe.
+struct OldRecipe {
+  struct Layer {
+    uint8_t pattern, reverse, smooth, size, amount, level;
+    uint16_t period;
+    uint8_t colorCount;
+    CRGB colors[6];
+  };
+  char name[49];
+  uint8_t layerCount;
+  Layer layers[3];
+};
+constexpr uint8_t OLD_SLOTS = 16;
+static_assert(sizeof(OldRecipe) == 134, "older effects no longer fit");
+static_assert(OLD_SLOTS <= recipes::SLOTS, "older effects no longer fit");
+
+// The old file stays where it is, for the way back to an older version.
+bool importOld() {
+  const std::unique_ptr<OldRecipe[]> old(new (std::nothrow) OldRecipe[OLD_SLOTS]);  // too large for the stack
+  if (!old || !store::read("/recipes1.bin", old.get(), sizeof(OldRecipe) * OLD_SLOTS)) return false;
+  for (uint8_t i = 0; i < OLD_SLOTS; i++) {
+    Recipe &recipe = slots[i];
+    memcpy(recipe.name, old[i].name, sizeof(old[i].name));
+    recipe.layerCount = old[i].layerCount;
+    for (uint8_t k = 0; k < Recipe::MAX_LAYERS; k++) {
+      const OldRecipe::Layer &from = old[i].layers[k];
+      LayerSpec &to = recipe.layers[k];
+      to.pattern = static_cast<Pattern>(from.pattern);
+      to.reverse = from.reverse;
+      to.smooth = from.smooth;
+      to.size = from.size;
+      to.amount = from.amount;
+      to.level = from.level;
+      to.period = from.period;
+      to.colorCount = from.colorCount;
+      memcpy(to.colors, from.colors, sizeof(from.colors));
+    }
+  }
+  return true;
+}
+
 }  // namespace
 
 namespace recipes {
@@ -49,22 +93,23 @@ namespace recipes {
 void begin() {
   if (store::read(PATH, slots, sizeof(slots))) return;
   for (Recipe &slot : slots) slot = Recipe();
+  if (importOld()) return;
   fillWithSamples();
 }
 
 const Recipe *find(uint8_t id) {
   if (presets::isPreset(id)) return &presets::get(id);
   if (id == DRAFT_ID) return draft.layerCount ? &draft : nullptr;
-  if (id < FIRST_ID || id >= FIRST_ID + SLOTS) return nullptr;
+  if (!isOwn(id)) return nullptr;
   const Recipe &slot = slots[id - FIRST_ID];
   return slot.layerCount ? &slot : nullptr;
 }
 
 uint8_t save(uint8_t id, const Recipe &recipe) {
-  if (id < FIRST_ID || !find(id)) {
+  if (!isOwn(id) || !find(id)) {
     id = FIRST_ID;
-    while (id < FIRST_ID + SLOTS && find(id)) id++;
-    if (id == FIRST_ID + SLOTS) return 0;
+    while (isOwn(id) && find(id)) id++;
+    if (!isOwn(id)) return 0;
   }
   slots[id - FIRST_ID] = recipe;
   store::write(PATH, slots, sizeof(slots));
@@ -72,7 +117,7 @@ uint8_t save(uint8_t id, const Recipe &recipe) {
 }
 
 void remove(uint8_t id) {
-  if (id < FIRST_ID || !find(id)) return;
+  if (!isOwn(id) || !find(id)) return;
   slots[id - FIRST_ID] = Recipe();
   store::write(PATH, slots, sizeof(slots));
 }

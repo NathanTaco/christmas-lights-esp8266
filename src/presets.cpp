@@ -36,6 +36,26 @@ const Template TEMPLATES[presets::PER_COUNTRY] PROGMEM = {
     {{"8,0,100,100,1,100,80,C"}},                                // breathing
 };
 
+// Most of them keep to three flashes a second or flash on a part of the tree only: faster
+// ones all over it are hard to bear, and dangerous for some.
+struct Flashing {
+  char layers[2][72];
+};
+const Flashing STROBES[presets::STROBES] PROGMEM = {
+    {{"13,0,0,8,1,100,10,ffffff;2"}},                                                   // white flashes
+    {{"13,0,15,20,1,100,9,ffffff;8,2"}},                                                // double flash
+    {{"13,0,45,12,1,100,10,ff1a10,ffb000,18d048,1f6bff,c020ff;2"}},                       // color flashes
+    {{"13,0,20,45,2,100,4,0030ff,ff0010;6,2,3,1,1,1"}},                                  // police
+    {{"8,0,100,100,1,14,150,1a2a7a,3a1a5a", "13,0,20,5,6,100,10,ffffff,dfeaff;1,0,5,4,0,3,0,80"}},  // photographers
+    {{"8,0,100,100,1,16,120,0a1a5a,1a0a4a", "13,0,60,25,1,100,45,cfe0ff;9,5,0,0,0,0,0,90,0,0"}},   // lightning
+    {{"13,0,60,40,8,100,10,ff2a1f,ffb01f,1fc46b,1f7bff;8,0,2,1,0,0"}},                     // levels
+    {{"13,0,50,45,8,100,10,ffffff,3f8cff;10,0,3,1,0,0"}},                                  // whirl
+    {{"4,0,60,100,1,100,80,ff2a1f,ffb01f,1fc46b,1f7bff", "13,0,0,30,1,100,10,ffffff;1,0,0,0,0,0,2,30"}},  // blackouts
+    {{"0,0,50,45,34,100,60,ffffff,9fd8ff", "13,0,0,10,1,100,10,ffffff;3,0,0,0,0,0,1,0,0,8"}},           // frozen snow
+    {{"13,0,0,15,1,100,20,ffffff,ff1a10;12,20,0,0,0,1,0,0,100"}},                          // build-up
+    {{"13,0,0,15,1,100,10,ffffff;12"}},                                                  // fast
+};
+
 struct Unpacked {
   uint8_t id = 0;
   Recipe recipe;
@@ -43,7 +63,17 @@ struct Unpacked {
 Unpacked cache[3];
 uint8_t oldest = 0;
 
+void unpackStrobe(uint8_t number, Recipe &recipe) {
+  Flashing stored;
+  memcpy_P(&stored, &STROBES[number], sizeof(stored));
+  recipe = Recipe();
+  for (const char *layer : stored.layers) {
+    if (*layer && recipe.layers[recipe.layerCount].parse(layer)) recipe.layerCount++;
+  }
+}
+
 void unpack(uint8_t id, Recipe &recipe) {
+  if (presets::isStrobe(id)) return unpackStrobe(id - presets::STROBE_FIRST_ID, recipe);
   const uint8_t number = id - presets::FIRST_ID;
   Country country;
   Template pattern;

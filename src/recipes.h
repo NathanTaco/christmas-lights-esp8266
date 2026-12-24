@@ -7,7 +7,9 @@ namespace recipes {
 
 constexpr uint8_t DRAFT_ID = 99;  // the one being edited right now; never stored
 constexpr uint8_t FIRST_ID = 100;
-constexpr uint8_t SLOTS = 16;
+constexpr uint8_t SLOTS = 32;
+
+inline bool isOwn(uint8_t id) { return id >= FIRST_ID && id < FIRST_ID + SLOTS; }
 
 void begin();
 const Recipe *find(uint8_t id);  // also the ready-made ones; nullptr when there is no such effect

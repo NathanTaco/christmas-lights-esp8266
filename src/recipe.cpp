@@ -24,8 +24,8 @@ Flight flightOf(uint16_t item, uint32_t ms, uint32_t period) {
 
 class LayerPainter {
  public:
-  LayerPainter(const LayerSpec &spec, bool isFirst, CRGB *out, uint16_t leds, const Geometry &tree, uint32_t ms)
-      : spec(spec), isFirst(isFirst), out(out), leds(leds), tree(tree), ms(ms), period(max<uint32_t>(spec.period, 1) * 100),
+  LayerPainter(const LayerSpec &spec, bool isFirst, CRGB *out, uint16_t leds, const Geometry &tree, uint32_t ms, const Pace &pace)
+      : spec(spec), isFirst(isFirst), out(out), leds(leds), tree(tree), ms(ms), pace(pace), period(max<uint32_t>(spec.period, 1) * 100),
         level(dim8_video(spec.level * 255 / 100)) {}
 
   void paint() {
@@ -37,6 +37,7 @@ class LayerPainter {
       case Pattern::Turns: turns(); break;
       case Pattern::Flag: flag(); break;
       case Pattern::Rainbow: rainbow(); break;
+      case Pattern::Strobe: strobe(); break;
       default: stripes(); break;
     }
   }
@@ -48,6 +49,7 @@ class LayerPainter {
   const uint16_t leds;
   const Geometry &tree;
   const uint32_t ms;
+  const Pace &pace;
   const uint32_t period;
   const uint8_t level;  // as the eye sees it: 50 % looks half as bright
 
@@ -316,6 +318,182 @@ class LayerPainter {
     return index + 1 < spec.colorCount ? blend(spec.colors[index], spec.colors[index + 1], at % 255) : spec.colors[index];
   }
 
+  // One beat of a strobe. Counted from the start of the clock, so that every flash can
+  // have a colour, a place and a chance of its own.
+  struct Flash {
+    uint32_t number;
+    uint32_t series;
+    uint8_t light;  // 255 = the flash, less = it dies away, 0 = dark
+  };
+
+  // The rhythm of the whole strobe, or of one part when each has its own.
+  Flash flashOf(uint16_t item) const {
+    const Strobe &s = spec.strobe;
+    const uint8_t flashes = max<uint8_t>(s.flashes, 1);
+    uint32_t gap = 1000 / s.rate;
+    if (s.order == Strobe::Order::OwnRhythm) gap = gap * (192 + scatter(item, 0, 30) % 128) / 256;
+    gap = max<uint32_t>(gap, pace.shortest);
+    // Every flash of a rising series is this much closer to the next one than the one before.
+    const uint32_t closer = flashes > 1 ? gap * 3 * s.rise / 100 / (flashes - 1) : 0;
+    const uint32_t pause = s.flashes ? period : 0;
+    const uint32_t cycle = gap * flashes + closer * (flashes * (flashes - 1) / 2) + pause;
+
+    uint32_t at = ms;
+    if (s.order == Strobe::Order::OwnRhythm) at += scatter(item, 0, 31) * 7UL % cycle;
+    Flash flash = {0, at / cycle, 0};
+    flash.number = flash.series * flashes;
+    at %= cycle;
+    const uint32_t late = scatter(item, flash.series, 32) % (pause * s.chaos / 100 + 1);
+    if (at < late) return flash;
+    at -= late;
+
+    uint32_t wait = gap + closer * (flashes - 1);
+    for (uint8_t i = 1; i < flashes && at >= wait; i++) {
+      at -= wait;
+      wait -= closer;
+      flash.number++;
+    }
+
+    const uint32_t length = gap * spec.size / 100;
+    if (s.chaos) {
+      if ((scatter(item, flash.number, 33) & 255) < s.chaos) return flash;  // up to two of five are left out
+      const int32_t room = wait - max<uint32_t>(pace.shortest, length + pace.shortest / 2);
+      const uint32_t shift = room > 0 ? scatter(item, flash.number, 34) % (room * s.chaos / 100 + 1) : 0;
+      if (at < shift) return flash;
+      at -= shift;
+      wait -= shift;
+    }
+    flash.light = lightAfter(at, wait, length, gap);
+    return flash;
+  }
+
+  // Counts in frames, not in time: a flash falls between two frames at random, and by the
+  // clock short ones would be seen now once, now twice, that is now dim, now bright.
+  uint8_t lightAfter(uint32_t age, uint32_t wait, uint32_t length, uint32_t gap) const {
+    if (age < pace.last) return 255;  // however short it is, one frame shows it
+    if (age + pace.last * 5 / 4 >= wait) return 0;  // and one is dark before the next
+    const uint32_t frame = max<uint16_t>(pace.usualSixteenths, 1);
+    const uint32_t fit = max<uint32_t>(gap * 16 / frame, 2) - 1;
+    const uint32_t lit = constrain((length * 16 + frame / 2) / frame, 1, fit);
+    const uint32_t passed = max<uint32_t>(age * 16 / frame, 1);
+    if (passed < lit) return 255;
+    const uint32_t tail = (fit - lit) * spec.smooth / 100;
+    if (passed >= lit + tail) return 0;
+    return dim8_video(255 - (passed - lit + 1) * 255 / (tail + 1));
+  }
+
+  // Which lights flash. Parts are told apart by their number, lights and spots are
+  // drawn by lot every time.
+  void strobe() {
+    const Strobe &s = spec.strobe;
+    const bool own = s.order == Strobe::Order::OwnRhythm;
+    if (s.place == Strobe::Place::Spots) return spots();
+    const uint8_t parts = s.place == Strobe::Place::Tree ? 1 : min<uint8_t>(spec.amount, MAX_PARTS);
+    const uint8_t share = min(255, spec.amount * 255 / 40);
+    Flash flashes[MAX_PARTS];
+    if (s.place != Strobe::Place::Lights) {
+      for (uint8_t part = 0; part < parts; part++) flashes[part] = own || part == 0 ? flashOf(part) : flashes[0];
+      if (!own) takeTurns(flashes, parts);
+    }
+    const Flash together = flashOf(0);
+    for (uint16_t i = 0; i < leds; i++) {
+      if (s.place == Strobe::Place::Lights) {
+        Flash flash = own ? flashOf(i) : together;
+        if ((scatter(i, turnOf(flash), 35) & 255) > share) flash.light = 0;
+        flashLight(i, flash, i);
+        continue;
+      }
+      uint8_t part = 0;
+      if (s.place == Strobe::Place::Levels) part = tree.height[i] * parts / 256;
+      if (s.place == Strobe::Place::Sides) part = tree.angle[i] * parts / 256;
+      if (s.place == Strobe::Place::Wire) part = static_cast<uint32_t>(i) * parts / leds;
+      flashLight(i, flashes[part], part);
+    }
+  }
+
+  static constexpr uint8_t MAX_PARTS = 20;
+
+  // Counts the changes of place: with every flash or with every series.
+  uint32_t turnOf(const Flash &flash) const { return spec.strobe.bySeries ? flash.series : flash.number; }
+
+  void takeTurns(Flash *flashes, uint8_t parts) const {
+    const uint32_t turn = turnOf(flashes[0]);
+    uint8_t chosen = turn % parts;
+    if (spec.reverse) chosen = parts - 1 - chosen;
+    if (spec.strobe.order == Strobe::Order::Random) {
+      // Not the same one twice in a row, or it would look like a missed turn.
+      chosen = scatter(turn, 0, 36) % parts;
+      if (turn && chosen == scatter(turn - 1, 0, 36) % parts) chosen = (chosen + 1) % parts;
+    }
+    for (uint8_t part = 0; part < parts; part++) {
+      switch (spec.strobe.order) {
+        case Strobe::Order::InTurn:
+        case Strobe::Order::Random:
+          if (part != chosen) flashes[part].light = 0;
+          break;
+        case Strobe::Order::EveryOther:
+          if ((part + turn) & 1) flashes[part].light = 0;
+          break;
+        default: break;
+      }
+    }
+  }
+
+  // Round flashes at random places, like cameras in a crowd.
+  void spots() {
+    const bool own = spec.strobe.order == Strobe::Order::OwnRhythm;
+    const uint8_t count = min<uint8_t>(spec.amount, MAX_PARTS);
+    const uint8_t radius = min(80, tree.turnHeight() * 3 / 2 + 12);
+    uint8_t angles[MAX_PARTS], heights[MAX_PARTS];
+    Flash flashes[MAX_PARTS];
+    for (uint8_t k = 0; k < count; k++) {
+      flashes[k] = own || k == 0 ? flashOf(k) : flashes[0];
+      angles[k] = tree.visibleAngle(scatter(k, turnOf(flashes[k]), 37));
+      // The cone is wider below, so more of them flash there.
+      heights[k] = max(scatter(k, turnOf(flashes[k]), 38) & 255, scatter(k, turnOf(flashes[k]), 39) & 255);
+    }
+    for (uint16_t i = 0; i < leds; i++) {
+      Flash flash = flashes[0];
+      uint8_t nearest = 0;
+      flash.light = 0;
+      for (uint8_t k = 0; k < count; k++) {
+        if (flashes[k].light <= flash.light || abs(tree.height[i] - heights[k]) >= radius) continue;
+        const uint32_t distance2 = tree.distance2(i, angles[k], heights[k]);
+        const uint32_t radius2 = static_cast<uint32_t>(radius) * radius;
+        if (distance2 >= radius2) continue;
+        const uint8_t light = scale8(flashes[k].light, 255 - distance2 * 200 / radius2);
+        if (light <= flash.light) continue;
+        flash = flashes[k];
+        flash.light = light;
+        nearest = k;
+      }
+      flashLight(i, flash, nearest);
+    }
+  }
+
+  CRGB colorOf(const Flash &flash, uint16_t part) const {
+    switch (spec.strobe.paint) {
+      case Strobe::Paint::Series: return anyColor(flash.series % spec.colorCount);
+      case Strobe::Paint::Part: return anyColor(part);
+      case Strobe::Paint::Random: return anyColor(scatter(part, flash.number, 40));
+      default: return anyColor(flash.number % spec.colorCount);
+    }
+  }
+
+  void flashLight(uint16_t led, const Flash &flash, uint16_t part) {
+    const uint8_t rest = dim8_video(spec.strobe.glow * 255 / 100);
+    const uint8_t bright = max(flash.light, rest);
+    if (spec.strobe.action == Strobe::Action::Darken) {
+      const uint8_t left = 255 - scale8(flash.light, 255 - rest);
+      if (isFirst) light(led, colorOf(flash, part), left);
+      else out[led].nscale8(255 - scale8(255 - left, level));
+    } else if (spec.strobe.action == Strobe::Action::Reveal && !isFirst) {
+      out[led].nscale8(scale8(bright, level));
+    } else if (bright) {
+      light(led, colorOf(flash, part), bright);
+    }
+  }
+
   // Rings, sectors, diagonals, curtains, wire and fill are the same stripes along
   // different coordinates.
   void stripes() {
@@ -355,6 +533,29 @@ class LayerPainter {
   }
 };
 
+// In the order of the fields of Strobe, which are all single bytes.
+constexpr uint8_t STROBE_NUMBERS = sizeof(Strobe);
+constexpr uint8_t STROBE_LOW[STROBE_NUMBERS] = {1, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+constexpr uint8_t STROBE_HIGH[STROBE_NUMBERS] = {
+    25, 20, static_cast<uint8_t>(Strobe::Place::Count) - 1, static_cast<uint8_t>(Strobe::Order::Count) - 1, 1,
+    static_cast<uint8_t>(Strobe::Paint::Count) - 1, static_cast<uint8_t>(Strobe::Action::Count) - 1, 100, 100, 100};
+static_assert(STROBE_NUMBERS == 10, "a new number needs its limits here");
+
+bool readStrobe(const char *text, Strobe &strobe) {
+  uint8_t *fields = reinterpret_cast<uint8_t *>(&strobe);
+  for (uint8_t i = 0; i < STROBE_NUMBERS; i++) {
+    char *end;
+    if (*text < '0' || *text > '9') return false;
+    const long number = strtol(text, &end, 10);
+    if (number < STROBE_LOW[i] || number > STROBE_HIGH[i]) return false;
+    fields[i] = number;
+    if (*end == 0) return true;
+    if (*end != ',') return false;
+    text = end + 1;
+  }
+  return false;
+}
+
 }  // namespace
 
 bool LayerSpec::parse(const char *text) {
@@ -379,10 +580,12 @@ bool LayerSpec::parse(const char *text) {
     }
     parsed[count++] = CRGB(static_cast<uint32_t>(strtol(text, &end, 16)));
     if (end != text + 6) return false;
-    if (*end == 0) break;
-    if (*end != ',') return false;
+    if (*end != ',') break;
     text = end + 1;
   }
+  Strobe flashing;
+  if (*end && (*end != ';' || numbers[0] != static_cast<long>(Pattern::Strobe) || !readStrobe(end + 1, flashing))) return false;
+  strobe = flashing;
   pattern = static_cast<Pattern>(numbers[0]);
   reverse = numbers[1];
   smooth = numbers[2];
@@ -401,9 +604,12 @@ void LayerSpec::print(char *out, size_t capacity) const {
   for (uint8_t i = 0; i < colorCount; i++) {
     used += snprintf(out + used, capacity - used, ",%02x%02x%02x", colors[i].r, colors[i].g, colors[i].b);
   }
+  if (pattern != Pattern::Strobe) return;
+  const uint8_t *fields = reinterpret_cast<const uint8_t *>(&strobe);
+  for (uint8_t i = 0; i < STROBE_NUMBERS; i++) used += snprintf(out + used, capacity - used, i ? ",%u" : ";%u", fields[i]);
 }
 
-void Recipe::render(CRGB *out, uint16_t leds, const Geometry &tree, uint32_t ms) const {
+void Recipe::render(CRGB *out, uint16_t leds, const Geometry &tree, uint32_t ms, const Pace &pace) const {
   fill_solid(out, leds, CRGB::Black);
-  for (uint8_t i = 0; i < layerCount; i++) LayerPainter(layers[i], i == 0, out, leds, tree, ms).paint();
+  for (uint8_t i = 0; i < layerCount; i++) LayerPainter(layers[i], i == 0, out, leds, tree, ms, pace).paint();
 }

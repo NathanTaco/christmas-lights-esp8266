@@ -6,6 +6,7 @@ phone, a home automation system, a shell script.
 - [Conventions](#conventions)
 - [State](#state)
 - [Effects](#effects)
+- [Groups](#groups)
 - [Layer format](#layer-format)
 - [Setup pictures](#setup-pictures)
 - [Sound](#sound)
@@ -39,6 +40,10 @@ phone, a home automation system, a shell script.
 | `GET /api/recipes` | own effects |
 | `POST /api/recipes` | save an own effect and play it |
 | `POST /api/recipes/remove` | delete one |
+| `GET /api/groups` | own groups and the order of all groups |
+| `POST /api/groups` | save an own group |
+| `POST /api/groups/remove` | delete one |
+| `POST /api/groups/order` | arrange the groups on the page |
 | `POST /api/draft` | show layers on the tree without saving |
 | `POST /api/show` | setup pictures |
 | `POST /api/password` | set the update password |
@@ -58,7 +63,7 @@ phone, a home automation system, a shell script.
 | `on` | 0, 1 | power |
 | `mode` | id | effect; choosing one stops autoplay |
 | `auto` | 0, 1 | autoplay |
-| `group` | 0–100 | autoplay stays in this group: 0 none, 1… in the order of `/api/effects`, 100 own effects |
+| `group` | 0–112 | autoplay stays in this [group](#groups) |
 | `speed` | 20–500 | percent |
 | `brightness` | 1–100 | percent, as the eye sees it |
 | `sparkles` | 0, 1 | |
@@ -118,7 +123,7 @@ A change of `count`, `skipStart`, `skipEnd` or `start` drops the marks unless ne
 | `allowed` | percent of the wanted light that the current limit lets through |
 | `music` | whether somebody is sending [sound](#sound) right now |
 | `password` | whether an update password is set |
-| `version`, `board` | `"2.8"`, `"esp8266"` or `"esp32"` |
+| `version`, `board` | `"2.9"`, `"esp8266"` or `"esp32"` |
 | `heap`, `fps` | free memory in bytes, frames per second |
 
 ---
@@ -145,11 +150,40 @@ A change of `count`, `skipStart`, `skipEnd` or `start` drops the marks unless ne
 | `l0`, `l1`, `l2` | the layers; at least `l0` |
 | `id` | the effect to replace; leave out for a new one |
 
-It answers with the state, where `mode` is the id of the saved effect. Errors: `layers`, `name`, and `full` when all 16
+It answers with the state, where `mode` is the id of the saved effect. Errors: `layers`, `name`, and `full` when all 32
 places are taken.
 
 `POST /api/recipes/remove` takes `id`. `POST /api/draft` takes `l0`…`l2` and shows them under id 99 until something else
 is chosen.
+
+## Groups
+
+Every group has a number:
+
+| Number | Group |
+|---|---|
+| 0 | favorites; as `group` in the state it means none |
+| 1… | ready-made ones, in the order of `/api/effects` |
+| 100 | own effects |
+| 101–112 | groups of your own |
+
+`GET /api/groups`:
+
+```json
+{"order": [100, 101, 0, 5], "own": [{"id": 101, "name": "Party", "effects": [39, 100, 90]}]}
+```
+
+`order` is how the page shows the groups. It may be empty or leave groups out: those stand next to their usual neighbors.
+`effects` is also the order in which autoplay goes through the group.
+
+| Request | Fields |
+|---|---|
+| `POST /api/groups` | `name`, up to 48 bytes; `effects`, up to 40 ids separated by commas; `id` to replace a group, leave out for a new one |
+| `POST /api/groups/remove` | `id` |
+| `POST /api/groups/order` | `order`, numbers separated by commas; empty for the usual one |
+
+All three answer like `GET /api/groups`. Errors: `name`, `effects`, `order`, and `full` when there are 12 groups already. Deleting an effect takes it out of all
+groups, deleting the group that is playing stops autoplay.
 
 ## Layer format
 
@@ -158,11 +192,12 @@ Seven numbers and one to six colors, separated by commas:
 ```
 pattern,reverse,smooth,size,amount,level,period,RRGGBB[,RRGGBB…]
 0,0,50,35,26,100,70,ffffff,cfe4ff
+13,0,20,45,2,100,4,0030ff,ff0010;6,2,3,1,1,1
 ```
 
 | Number | Range | Meaning |
 |---|---|---|
-| `pattern` | 0–12 | see below |
+| `pattern` | 0–13 | see below |
 | `reverse` | 0, 1 | the other direction |
 | `smooth` | 0–100 | blending between colors: 0 sharp, 100 all the way |
 | `size` | 0–100 | flake, tail, burst or stripe |
@@ -176,8 +211,9 @@ pattern,reverse,smooth,size,amount,level,period,RRGGBB[,RRGGBB…]
 | 1 Icicles | 4 Rings | 7 Along the wire | 10 Curtain |
 | 2 Fireworks | 5 Carousel | 8 Fill | 11 Flag |
 | | | | 12 Rainbow, from version 2.8 |
+| | | | 13 Strobe, from version 2.9 |
 
-Three patterns read some numbers their own way:
+Four patterns read some numbers their own way:
 
 - **Taking turns (9):** `size` and `smooth` are the times to light up and to go out, in tenths of a second, `period` the
   time in between, `amount` the share of the lights in steps of 5 %, `reverse` lets the next share start while
@@ -187,6 +223,24 @@ Three patterns read some numbers their own way:
 - **Rainbow (12):** `size` is how far the colors of the layers before it move, 100 all the way round, `period` the time of one wave,
   `amount` the number of waves on the tree, `smooth` how much of the white takes part. Its colors and `level` count only when it is
   the first layer.
+- **Strobe (13):** `size` is the length of a flash in percent of the time between two of them, `smooth` how long it dies away,
+  `amount` the number of parts, or the share of the lights in steps of 2.5 %, `period` the pause between two series, `reverse` the way the parts
+  take turns.
+
+After the colors of a strobe, and only there, may come `;` and up to ten more numbers. Those left out keep their usual value.
+
+| Number | Range | Usual | Meaning |
+|---|---|---|---|
+| rate | 1–25 | 3 | flashes a second |
+| flashes | 0–20 | 0 | in a series, 0 without pauses |
+| place | 0–5 | 0 | whole tree, random lights, levels, sectors, pieces of the wire, spots |
+| order | 0–4 | 0 | all together, one by one, every other, a random one, each in its own rhythm |
+| by series | 0, 1 | 0 | the place changes with every flash, with every series |
+| paint | 0–3 | 0 | the next color with every flash, with every series, for each part, at random |
+| action | 0–2 | 0 | shines, shows the layers before it only in the flash, darkens them in the flash |
+| uneven | 0–100 | 0 | how irregular the rhythm is |
+| speeds up | 0–100 | 0 | how much slower a series begins than it ends |
+| glow | 0–100 | 0 | light left between the flashes |
 
 ---
 
@@ -243,6 +297,7 @@ curl -d on=0 $G/api/state                          # off
 curl -d 'mode=39&brightness=40' $G/api/state       # a quiet bonfire
 curl -d 'auto=1&group=2' $G/api/state              # autoplay of the second group, Fire
 curl -d sleep=60 $G/api/state                      # off in an hour
+curl -d 'name=Evening&effects=39,40,4' $G/api/groups   # a group of three; the answer tells its id
 
 # try an effect without saving it: snow over dark blue
 curl -d 'l0=8,0,100,100,1,45,200,0a2a6b,123f8c&l1=0,0,50,35,26,100,70,ffffff,cfe4ff' $G/api/draft

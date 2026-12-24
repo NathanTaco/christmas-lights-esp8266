@@ -2,6 +2,7 @@
 
 #include "clock.h"
 #include "effects.h"
+#include "groups.h"
 #include "newyear.h"
 #include "presets.h"
 #include "schedule.h"
@@ -83,19 +84,14 @@ void changeEffect(uint8_t id, uint16_t wipeMs) {
 }
 
 uint8_t nextInShow() {
+  if (groups::isOwn(now.playGroup)) return groups::next(now.playGroup, now.mode);
   if (now.playGroup) return effects::nextInGroup(now.mode, now.playGroup);
   uint8_t id = now.mode;
-  bool anyFavorite = false;
-  for (uint8_t i = 0; i < recipes::DRAFT_ID; i++) anyFavorite |= now.isFavorite(i) && effects::exists(i);
-  for (uint8_t i = recipes::FIRST_ID; i < recipes::FIRST_ID + recipes::SLOTS; i++) {
-    anyFavorite |= now.isFavorite(i) && effects::exists(i);
+  for (uint16_t tries = 0; tries < 256; tries++) {
+    id++;
+    if (id != recipes::DRAFT_ID && now.isFavorite(id) && effects::exists(id)) return id;
   }
-  if (!anyFavorite) return effects::neighbour(id, 1);
-  constexpr uint8_t END = recipes::FIRST_ID + recipes::SLOTS;
-  do {
-    id = (id + 1) % END;
-  } while (!now.isFavorite(id) || !effects::exists(id));
-  return id;
+  return effects::neighbour(id, 1);  // no favorites
 }
 
 void save() {
@@ -173,6 +169,7 @@ namespace garland {
 void begin() {
   store::begin();
   recipes::begin();
+  groups::begin();
   now = settings::load();
   if (now.powerUp != PowerUp::AsBefore) now.on = now.powerUp == PowerUp::On;
   FastLED.addLeds<LED_CHIPSET, LED_PIN, LED_COLOR_ORDER>(leds, MAX_LEDS);
@@ -300,7 +297,16 @@ uint8_t saveRecipe(uint8_t id, const Recipe &recipe) {
 void removeRecipe(uint8_t id) {
   if (id == now.mode) stepMode(1);
   recipes::remove(id);
+  groups::forgetEffect(id);
   now.setFavorite(id, false);
+  save();
+}
+
+void removeGroup(uint8_t number) {
+  groups::remove(number);
+  if (now.playGroup != number) return;
+  now.playGroup = 0;
+  now.autoplay = false;
   save();
 }
 

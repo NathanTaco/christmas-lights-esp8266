@@ -17,7 +17,8 @@ enum class PowerUp : uint8_t { AsBefore, On, Off, Count };
 
 // Everything the user can change; survives a power cut.
 struct Settings {
-  static constexpr uint8_t FAVORITE_BYTES = 15;  // one bit for every effect id
+  static constexpr uint8_t FAVORITE_BYTES = 15;       // one bit for every effect id up to 119,
+  static constexpr uint8_t MORE_FAVORITE_BYTES = 17;  // and for the rest up to 255
   static constexpr uint8_t TIMEZONE_BYTES = 48;
 
   bool on = true;
@@ -25,7 +26,7 @@ struct Settings {
   bool sparkles = true;
   uint8_t mode = 0;         // effect id, see effects::LIST and recipes.h
   uint8_t brightness = 60;  // percent as the eye sees it
-  uint8_t playGroup = 0;    // autoplay stays in this group, see effects::groupOf; 0 = no
+  uint8_t playGroup = 0;    // autoplay stays in this group, see effects::groupOf and groups.h; 0 = no
   uint16_t speed = 100;     // percent
 
   // The garland and the tree.
@@ -64,12 +65,20 @@ struct Settings {
   // record of an older version is then still read, see load().
   Sparkles sparkleLook;
 
-  bool isFavorite(uint8_t id) const { return id / 8 < FAVORITE_BYTES && (favorites[id / 8] >> id % 8 & 1); }
+  // Since version 2.9.
+  uint8_t moreFavorites[MORE_FAVORITE_BYTES] = {};
+
+  bool isFavorite(uint8_t id) const { return favoriteByte(id) >> id % 8 & 1; }
   void setFavorite(uint8_t id, bool on);
 
   // Brings shape.leds in line with the counts; false when nothing sensible is left.
   bool fitShape();
   bool isValid() const;
+
+ private:
+  uint8_t favoriteByte(uint8_t id) const {
+    return id / 8 < FAVORITE_BYTES ? favorites[id / 8] : moreFavorites[id / 8 - FAVORITE_BYTES];
+  }
 };
 
 namespace settings {

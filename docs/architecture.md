@@ -31,7 +31,7 @@ flowchart TB
     newyear["newyear.cpp<br/>countdown"]
     calibration["calibration.cpp<br/>test pictures"]
     effects["effects.cpp<br/>built-in effects, speed,<br/>transitions, sparkles"]
-    recipes["recipes.cpp, presets.cpp<br/>own effects, countries"]
+    recipes["recipes.cpp, presets.cpp, groups.cpp<br/>own effects, countries, strobes, groups"]
     recipe["recipe.cpp<br/>patterns of the builder"]
     music["music.cpp<br/>effects that listen"]
     geometry["geometry.cpp, shape.h<br/>place of every light"]
@@ -161,15 +161,15 @@ places, `Geometry::wind()` and `onWire()` in `garland.cpp`; effects always count
 
 There are two main kinds, and both draw into the same buffer.
 
-| | Built-in, ids 0–41 | Builder and countries, ids 42–115 |
+| | Built-in, ids 0–41 | Builder, countries and strobes, from id 42 |
 |---|---|---|
 | Code | `effects.cpp` | `recipe.cpp` |
 | Works in | steps, each changing the previous picture | the clock alone, no memory between frames |
 | Direction | down, up, or in turns | set per layer |
 | Stored as | a row in a table | text of about 50 characters per layer |
 
-Ids 42–69 are the two countries, 90–94 [listen to music](music.md#how-it-works), 99 is the draft being edited, 100–115 are the sixteen effects
-of your own.
+Ids 42–69 are the two countries, 90–94 [listen to music](music.md#how-it-works), 99 is the draft being edited, 100–131 are the 32 effects
+of your own, 140–151 the strobes.
 
 **Speed is a clock.** Effects do not know about the setting. They read an animation clock that runs from 0.2 to 5
 times as fast as real time, in ticks of 10 ms. If a frame takes too long, the clock slows down rather than
@@ -177,6 +177,10 @@ falling behind.
 
 **A transition is two effects at once.** Everything an effect changes lives in its own `Layer`, so the old and
 the new one run side by side while the edge between them moves.
+
+**A strobe counts in frames.** By the clock alone a flash of 20 ms would be seen in one frame or in two, that is now dim, now bright. So the
+painter is told how long the last frame and the usual one took: every flash is shown in at least one frame, short ones always in the
+same number, and one frame before the next flash is dark. That also sets the limit, 25 flashes a second at 60 frames, about 14 at 32.
 
 **Randomness without memory.** Snowflakes, bursts and sparkles are placed by `scatter(a, b, salt)`: the same numbers
 always give the same result. A flake is described by its number and the number of its flight, and nothing about
@@ -196,12 +200,13 @@ white, and scales it down when the sum is over the limit. Lights that take more 
 
 ## Storage
 
-Three small records on LittleFS, each with a checksum:
+Four small records on LittleFS, each with a checksum:
 
 | File | What |
 |---|---|
 | `/settings2.bin` | all settings and the chosen effect |
-| `/recipes1.bin` | the sixteen own effects |
+| `/recipes2.bin` | the 32 own effects. Without it `/recipes1.bin` of versions before 2.9 is read |
+| `/groups1.bin` | groups of your own and the order of all groups |
 | `/password1.bin` | hash of the update password |
 
 A record is written to `/new.tmp` and renamed over the old one only when complete. **A power cut at any moment leaves
@@ -277,7 +282,7 @@ board dead until the next USB cable. They differ in the address the program star
 
 ## The page
 
-One file, `web/index.html`, without a framework. Every build compresses it to about 84 KB and puts it into the firmware. The only
+One file, `web/index.html`, without a framework. Every build compresses it to about 97 KB and puts it into the firmware. The only
 thing it asks the internet for is two fonts from Google Fonts, and it does not wait for them: in a home network without
 internet the page opens just as fast, in the font of the phone.
 
@@ -300,8 +305,8 @@ behind `#if defined(ESP32)`.
 | | ESP8266 | ESP32 |
 |---|---|---|
 | Strip output | by the processor, interrupts off | by the RMT hardware, with a buffer of four memory blocks |
-| Program, version 2.8 | 559 KB of 1044 KB, 54 % | 1109 KB of 1966 KB, 56 % |
-| Memory taken at build time | 44 of 82 KB, 53 % | 58 of 328 KB, 18 % |
+| Program, version 2.9 | 580 KB of 1044 KB, 56 % | 1131 KB of 1966 KB, 58 % |
+| Memory taken at build time | 49 of 82 KB, 59 % | 63 of 328 KB, 19 % |
 | Why that program limit | the chip maps 1 MB of flash at a time, however large it is | two copies side by side in the partition table |
 | Tested | on the tree: 350 lights, 30–32 frames a second, 29–30 KB of memory free | 350 lights, about 60 frames a second, 216 KB of memory free |
 

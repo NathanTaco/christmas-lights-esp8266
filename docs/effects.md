@@ -114,12 +114,17 @@ go through the colors in order.
 | **Taking turns** | stay lit for | light up in | share of the lights | go out in | one after another · overlapping |
 | **Curtain** | opens in | width | repeats, up to 8 | yes | from the center · to the center |
 | **Flag** | a wave passes in | wave height | waves around the tree, up to 8 | softness of the borders | wind to the right · to the left |
+| **Rainbow** | a wave takes | width of the shift | waves on the tree, up to 8 | color the white too | down · up |
 
 Every layer also has a **brightness** of its own; a background at 30–40 % leaves room for what moves over it.
 
 - **Snowfall, icicles, fireworks, carousel, candy, curtain and flag use the shape of the tree.** They look right once
   [the sides are set up](getting-started.md#5-show-it-the-front-of-the-tree).
 - **Width below 100 %** leaves dark gaps between the stripes.
+- **Rainbow recolors.** It draws nothing itself but moves the colors of the layers before it along the rainbow, so put it last. At 100 %
+  the colors run all the way round, below that they swing to both sides of what they are: 10 % is a slight shimmer. White has
+  no place in the rainbow, *Color the white too* decides how much of it takes part. As the first layer it plays with its own colors,
+  and later layers are drawn over it unchanged: white snow in front of a rainbow.
 - **In a flag the colors are stripes from the top down.** Add a color again to make its stripe wider: the flag of
   Latvia, 2 : 1 : 2, is carmine, carmine, white, carmine, carmine.
 - **Taking turns** deals the lights out like cards: every light has its turn before any comes up again.

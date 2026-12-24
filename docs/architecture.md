@@ -277,7 +277,7 @@ board dead until the next USB cable. They differ in the address the program star
 
 ## The page
 
-One file, `web/index.html`, without a framework. Every build compresses it to about 83 KB and puts it into the firmware. The only
+One file, `web/index.html`, without a framework. Every build compresses it to about 84 KB and puts it into the firmware. The only
 thing it asks the internet for is two fonts from Google Fonts, and it does not wait for them: in a home network without
 internet the page opens just as fast, in the font of the phone.
 
@@ -300,7 +300,7 @@ behind `#if defined(ESP32)`.
 | | ESP8266 | ESP32 |
 |---|---|---|
 | Strip output | by the processor, interrupts off | by the RMT hardware, with a buffer of four memory blocks |
-| Program, version 2.7 | 557 KB of 1044 KB, 53 % | 1107 KB of 1966 KB, 56 % |
+| Program, version 2.8 | 559 KB of 1044 KB, 54 % | 1109 KB of 1966 KB, 56 % |
 | Memory taken at build time | 44 of 82 KB, 53 % | 58 of 328 KB, 18 % |
 | Why that program limit | the chip maps 1 MB of flash at a time, however large it is | two copies side by side in the partition table |
 | Tested | on the tree: 350 lights, 30–32 frames a second, 29–30 KB of memory free | 350 lights, about 60 frames a second, 216 KB of memory free |

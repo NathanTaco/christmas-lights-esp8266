@@ -24,8 +24,8 @@ Flight flightOf(uint16_t item, uint32_t ms, uint32_t period) {
 
 class LayerPainter {
  public:
-  LayerPainter(const LayerSpec &spec, CRGB *out, uint16_t leds, const Geometry &tree, uint32_t ms)
-      : spec(spec), out(out), leds(leds), tree(tree), ms(ms), period(max<uint32_t>(spec.period, 1) * 100),
+  LayerPainter(const LayerSpec &spec, bool isFirst, CRGB *out, uint16_t leds, const Geometry &tree, uint32_t ms)
+      : spec(spec), isFirst(isFirst), out(out), leds(leds), tree(tree), ms(ms), period(max<uint32_t>(spec.period, 1) * 100),
         level(dim8_video(spec.level * 255 / 100)) {}
 
   void paint() {
@@ -36,12 +36,14 @@ class LayerPainter {
       case Pattern::Twinkle: twinkle(); break;
       case Pattern::Turns: turns(); break;
       case Pattern::Flag: flag(); break;
+      case Pattern::Rainbow: rainbow(); break;
       default: stripes(); break;
     }
   }
 
  private:
   const LayerSpec &spec;
+  const bool isFirst;
   CRGB *out;
   const uint16_t leds;
   const Geometry &tree;
@@ -255,6 +257,65 @@ class LayerPainter {
     }
   }
 
+  static constexpr int16_t SECTOR = 256;  // from red to yellow, from yellow to green and so on
+  static constexpr int16_t CIRCLE = 6 * SECTOR;
+
+  // The same brightness and paleness in another colour. No shift gives back exactly
+  // what was there; FastLED's own way to hues and back does not.
+  static CRGB shifted(const CRGB &color, int16_t shift, uint8_t keepWhite) {
+    const uint8_t high = max(color.r, max(color.g, color.b));
+    const uint8_t low = min(color.r, min(color.g, color.b));
+    const int16_t range = high - low;
+    int16_t hue = 0;
+    if (range == 0) {
+      hue = 0;  // white has no hue of its own: it starts from red
+    } else if (high == color.r) {
+      hue = (color.g - color.b) * SECTOR / range;
+    } else if (high == color.g) {
+      hue = 2 * SECTOR + (color.b - color.r) * SECTOR / range;
+    } else {
+      hue = 4 * SECTOR + (color.r - color.g) * SECTOR / range;
+    }
+    hue = (hue + shift + 2 * CIRCLE) % CIRCLE;
+
+    const uint8_t base = scale8(low, keepWhite);
+    const int16_t part = hue % SECTOR;
+    const uint8_t rising = base + (high - base) * part / SECTOR;
+    const uint8_t falling = high - (high - base) * part / SECTOR;
+    switch (hue / SECTOR) {
+      case 0: return CRGB(high, rising, base);
+      case 1: return CRGB(falling, high, base);
+      case 2: return CRGB(base, high, rising);
+      case 3: return CRGB(base, falling, high);
+      case 4: return CRGB(rising, base, high);
+      default: return CRGB(high, base, falling);
+    }
+  }
+
+  // Waves of colour run over the tree. A full shift goes round the circle and never turns
+  // back; a smaller one swings to both sides of the colour that is there.
+  void rainbow() {
+    const uint8_t waves = min<uint8_t>(spec.amount, 8);
+    uint16_t moved = (ms % period) * 65536 / period;
+    if (spec.reverse) moved = -moved;
+    const uint8_t keepWhite = 255 - spec.smooth * 255 / 100;
+    for (uint16_t i = 0; i < leds; i++) {
+      if (isFirst) light(i, ownColor(tree.height[i]));
+      if (!out[i]) continue;
+      const uint16_t at = tree.height[i] * 257 * waves - moved;
+      const int16_t shift = spec.size >= 100 ? (static_cast<uint32_t>(at) * CIRCLE) >> 16
+                                             : static_cast<int32_t>(sin16(at)) * spec.size / 100 * (CIRCLE / 2) / 32768;
+      out[i] = shifted(out[i], shift, keepWhite);
+    }
+  }
+
+  // Its colours from the top down, one melting into the next.
+  CRGB ownColor(uint8_t height) const {
+    const uint16_t at = height * (spec.colorCount - 1);
+    const uint8_t index = at / 255;
+    return index + 1 < spec.colorCount ? blend(spec.colors[index], spec.colors[index + 1], at % 255) : spec.colors[index];
+  }
+
   // Rings, sectors, diagonals, curtains, wire and fill are the same stripes along
   // different coordinates.
   void stripes() {
@@ -344,5 +405,5 @@ void LayerSpec::print(char *out, size_t capacity) const {
 
 void Recipe::render(CRGB *out, uint16_t leds, const Geometry &tree, uint32_t ms) const {
   fill_solid(out, leds, CRGB::Black);
-  for (uint8_t i = 0; i < layerCount; i++) LayerPainter(layers[i], out, leds, tree, ms).paint();
+  for (uint8_t i = 0; i < layerCount; i++) LayerPainter(layers[i], i == 0, out, leds, tree, ms).paint();
 }

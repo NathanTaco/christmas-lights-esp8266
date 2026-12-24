@@ -118,7 +118,7 @@ A change of `count`, `skipStart`, `skipEnd` or `start` drops the marks unless ne
 | `allowed` | percent of the wanted light that the current limit lets through |
 | `music` | whether somebody is sending [sound](#sound) right now |
 | `password` | whether an update password is set |
-| `version`, `board` | `"2.7"`, `"esp8266"` or `"esp32"` |
+| `version`, `board` | `"2.8"`, `"esp8266"` or `"esp32"` |
 | `heap`, `fps` | free memory in bytes, frames per second |
 
 ---
@@ -162,7 +162,7 @@ pattern,reverse,smooth,size,amount,level,period,RRGGBB[,RRGGBB…]
 
 | Number | Range | Meaning |
 |---|---|---|
-| `pattern` | 0–11 | see below |
+| `pattern` | 0–12 | see below |
 | `reverse` | 0, 1 | the other direction |
 | `smooth` | 0–100 | blending between colors: 0 sharp, 100 all the way |
 | `size` | 0–100 | flake, tail, burst or stripe |
@@ -175,14 +175,18 @@ pattern,reverse,smooth,size,amount,level,period,RRGGBB[,RRGGBB…]
 | 0 Snowfall | 3 Twinkle | 6 Candy | 9 Taking turns |
 | 1 Icicles | 4 Rings | 7 Along the wire | 10 Curtain |
 | 2 Fireworks | 5 Carousel | 8 Fill | 11 Flag |
+| | | | 12 Rainbow, from version 2.8 |
 
-Two patterns read some numbers their own way:
+Three patterns read some numbers their own way:
 
 - **Taking turns (9):** `size` and `smooth` are the times to light up and to go out, in tenths of a second, `period` the
   time in between, `amount` the share of the lights in steps of 5 %, `reverse` lets the next share start while
   this one goes out.
 - **Flag (11):** colors are the stripes from the top down, `size` is the height of the waves, `amount` their
   number around the tree, `smooth` the softness of the borders.
+- **Rainbow (12):** `size` is how far the colors of the layers before it move, 100 all the way round, `period` the time of one wave,
+  `amount` the number of waves on the tree, `smooth` how much of the white takes part. Its colors and `level` count only when it is
+  the first layer.
 
 ---
 

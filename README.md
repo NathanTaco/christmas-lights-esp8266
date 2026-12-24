@@ -50,7 +50,7 @@ platformio.ini   which board to build for, one line
 </tr>
 <tr>
 <td><b>Pick.</b> 45 built-in effects and 28 for the flags of Ukraine and Latvia, in folding groups, with favorites, autoplay, speed and brightness.</td>
-<td><b>Build.</b> Twelve patterns, up to three layers and six colors each. The tree shows every change at once. 16 effects of your own are kept.</td>
+<td><b>Build.</b> Thirteen patterns, up to three layers and six colors each. The tree shows every change at once. 16 effects of your own are kept.</td>
 <td><b>Set up.</b> The front of the tree, sparkles, schedule, New Year countdown, current limit, backup and updates.</td>
 </tr>
 </table>
@@ -132,7 +132,7 @@ tools/update.sh
 
 | | |
 |---|---|
-| Version | 2.7 |
+| Version | 2.8 |
 | ESP8266 | runs on a real tree with 350 lights at 30–32 frames a second |
 | ESP32 | runs with 350 lights at about 60 frames a second |
 | Languages of the page | English, Russian |

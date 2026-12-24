@@ -1,10 +1,10 @@
 # Effects
 
-40 built-in effects, 14 for each country, and a builder for your own. The pictures are taken from the page,
+45 built-in effects, 14 for each country, and a builder for your own. The pictures are taken from the page,
 which draws them with the code that runs on the board. See them move, without a garland, in the
 [demo](https://nathantaco.github.io/christmas-lights-esp8266/web/).
 
-- [Catalogue](#catalogue): [Rainbow](#rainbow) · [Fire](#fire) · [Lights in motion](#lights-in-motion) · [Shimmer](#shimmer) · [Waves](#waves) · [Running stripes](#running-stripes) · [Countries](#countries)
+- [Catalogue](#catalogue): [Music](#music) · [Rainbow](#rainbow) · [Fire](#fire) · [Lights in motion](#lights-in-motion) · [Shimmer](#shimmer) · [Waves](#waves) · [Running stripes](#running-stripes) · [Countries](#countries)
 - [The builder](#the-builder)
 - [Ten samples](#ten-samples)
 - [Sharing an effect](#sharing-an-effect)
@@ -14,6 +14,14 @@ The number in brackets is the effect id, used by the [HTTP API](api.md).
 ---
 
 ## Catalogue
+
+### Music
+
+![Spectrum, Equalizer, Bass rings, Pulse, Loudness](images/effects-music.webp)
+
+Spectrum (90) · Equalizer (91) · Bass rings (92) · Pulse (93) · Loudness (94)
+
+They dance to the music in the room when a computer listens: [Music](music.md). Without one they have a beat of their own.
 
 ### Rainbow
 

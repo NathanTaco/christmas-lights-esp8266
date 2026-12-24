@@ -8,6 +8,7 @@ phone, a home automation system, a shell script.
 - [Effects](#effects)
 - [Layer format](#layer-format)
 - [Setup pictures](#setup-pictures)
+- [Sound](#sound)
 - [Service](#service)
 - [Recipes for the shell](#recipes-for-the-shell)
 
@@ -115,8 +116,9 @@ A change of `count`, `skipStart`, `skipEnd` or `start` drops the marks unless ne
 | `now` | its time, minute of the day; −1 while unknown |
 | `onToday` | minute it comes on today; −1 while unknown |
 | `allowed` | percent of the wanted light that the current limit lets through |
+| `music` | whether somebody is sending [sound](#sound) right now |
 | `password` | whether an update password is set |
-| `version`, `board` | `"2.5"`, `"esp8266"` or `"esp32"` |
+| `version`, `board` | `"2.7"`, `"esp8266"` or `"esp32"` |
 | `heap`, `fps` | free memory in bytes, frames per second |
 
 ---
@@ -204,6 +206,11 @@ a new request; the pictures of the [calibration](calibration.md) stay for 10 min
 | `what=levels`, `what=sides` | the height and the side of every light according to the settings |
 | `what=off` | back to the effect |
 
+## Sound
+
+The only thing that does not go over HTTP: the loudness of 16 bands of sound for the [music effects](music.md), 21 bytes to UDP port 2812. The format and an
+example are in [Send your own sound](music.md#send-your-own-sound).
+
 ## Service
 
 **`POST /api/password`** — `old`, `new`. The first password needs no old one. At least 8 characters.
@@ -217,7 +224,8 @@ a new request; the pictures of the [calibration](calibration.md) stay for 10 min
 | 400 `file` | cut short, damaged, not firmware, or for the other board |
 | 403 `password` | wrong, or less than 3 seconds after a wrong one, or none is set yet |
 
-[`tools/update.sh`](../tools/update.sh) does all this and keeps the password out of the list of running commands.
+[`tools/update.sh`](../tools/update.sh) does all this and keeps the password out of the list of running commands. After a wrong password it waits those 3 seconds
+before it asks again.
 
 **`POST /api/wifi/forget`** — takes effect at once, without a question.
 

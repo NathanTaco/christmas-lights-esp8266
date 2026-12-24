@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garland: music</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--wall:#1d0a10;--raised:#32141d;--line:#5d3642;--ink:#fbeee6;--soft:#cfaeb0;--berry:#ff5a66;--gold:#ffcf5a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 20px 48px;display:grid;gap:24px}
+header{display:flex;align-items:center;gap:12px}
+h1{flex:1;font-size:24px;margin:0}
+h2{font-size:16px;margin:0 0 10px}
+p{margin:0;color:var(--soft)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--raised)}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--wall)}
+:focus-visible{outline:2px solid var(--berry);outline-offset:2px}
+#listen{background:var(--berry);border-color:var(--berry);color:#2a0509;font-weight:600;min-height:52px;border-radius:26px;padding:0 28px;justify-self:start}
+#listen.on{background:var(--raised);border-color:var(--line);color:var(--ink)}
+#screen{position:relative;height:240px;border-radius:14px;background:#12060a;overflow:hidden}
+canvas{width:100%;height:100%;display:block}
+#beat{position:absolute;right:14px;top:14px;width:18px;height:18px;border-radius:50%;background:var(--gold);opacity:.12}
+#hush{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+label{display:block;font-weight:600}
+label output{float:right;font-weight:400;color:var(--soft)}
+select{display:block;width:100%;height:44px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:var(--raised);padding:0 10px}
+input[type=range]{display:block;width:100%;height:44px;margin:8px 0 0;accent-color:var(--berry)}
+#garland::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--berry)}
+#garland.ok::before{background:#6fdc7c}
+#trouble{color:#ffa79a}
+#trouble:empty{display:none}
+</style>
+</head>
+<body>
+<main>
+  <header><h1 data-t="Garland: music"></h1><button id="language"></button></header>
+  <p id="garland" role="status"></p>
+  <button id="listen"></button>
+  <p id="trouble" role="alert"></p>
+  <div id="screen"><canvas id="bars" role="img"></canvas><div id="beat"></div><p id="hush"></p></div>
+  <section><h2 data-t="On the tree"></h2><div class="pills" id="effects"></div></section>
+  <div class="fields">
+    <label><span data-t="Sensitivity"></span> <output id="gainText"></output><input id="gain" type="range" min="-10" max="10" value="0"></label>
+    <label><span data-t="Microphone"></span><select id="source"></select></label>
+  </div>
+  <p data-t="Put this computer closer to the speakers. The sound stays here: the garland gets only how loud 16 bands of it are."></p>
+</main>
+<script>
+'use strict';
+const RU = {
+  'Garland: music': 'Гирлянда: музыка',
+  'On the tree': 'На ёлке',
+  'Sensitivity': 'Чувствительность',
+  'Microphone': 'Микрофон',
+  'Listen': 'Слушать',
+  'Stop': 'Остановить',
+  'Spectrum': 'Спектр',
+  'Equalizer': 'Эквалайзер',
+  'Bass rings': 'Кольца от басов',
+  'Pulse': 'Пульс',
+  'Loudness': 'Громкость',
+  'Default microphone': 'Микрофон по умолчанию',
+  'Loudness of 16 bands of sound': 'Громкость 16 полос звука',
+  'Turn on some music and press Listen': 'Включите музыку и нажмите «Слушать»',
+  'It is quiet here. Turn the music up or bring this computer closer': 'Здесь тихо. Сделайте музыку громче или поднесите компьютер ближе',
+  'Garland {0} is connected': 'Гирлянда {0} на связи',
+  'Garland {0} is on another effect, choose one below': 'Гирлянда {0} показывает другой эффект, выберите его ниже',
+  'Garland {0} runs version {1}. Music needs 2.7': 'На гирлянде {0} версия {1}. Для музыки нужна 2.7',
+  'Looking for the garland…': 'Ищу гирлянду…',
+  'No answer from {0}. Is it on, and is this the same Wi-Fi?': 'Гирлянда {0} не отвечает. Включена ли она и та же ли сеть Wi‑Fi?',
+  'The program tools/music is not running. Start it again.': 'Программа tools/music не запущена. Запустите её ещё раз.',
+  'The microphone is not allowed. Allow it in the address bar of the browser and, on a Mac, in System Settings → Privacy & Security → Microphone.': 'Микрофон запрещён. Разрешите его в адресной строке браузера, а на Mac ещё и в «Системные настройки» → «Конфиденциальность и безопасность» → «Микрофон».',
+  'No microphone found.': 'Микрофон не найден.',
+  'Another tab is listening now.': 'Теперь слушает другая вкладка.',
+  'The microphone is switched off in the system: not a sound comes from it. On a Mac look at System Settings → Sound → Input and turn the input volume up.': 'Микрофон выключен в системе: от него не приходит ни звука. На Mac откройте «Системные настройки» → «Звук» → «Вход» и прибавьте громкость входа.',
+  'Put this computer closer to the speakers. The sound stays here: the garland gets only how loud 16 bands of it are.': 'Поставьте компьютер ближе к колонкам. Звук остаётся здесь: гирлянда получает только громкость 16 полос.',
+};
+const $ = id => document.getElementById(id);
+const memory = {
+  get(key, otherwise) { try { return JSON.parse(localStorage.getItem('music-' + key)) ?? otherwise; } catch { return otherwise; } },
+  set(key, value) { try { localStorage.setItem('music-' + key, JSON.stringify(value)); } catch { /* private window */ } },
+};
+let lang = memory.get('lang', navigator.language.startsWith('ru') ? 'ru' : 'en');
+const t = (text, ...values) => (lang === 'ru' && RU[text] || text).replace(/\{(\d)\}/g, (_, i) => values[i]);
+
+// ---- From sound to 16 numbers ----------------------------------------------------
+const BANDS = 16, LOWEST = 45, HIGHEST = 13000;  // Hz
+const RANGE = 26;       // dB between a dark band and a bright one
+const NOISE = 6;        // dB above the noise of the room before anything lights up
+const CONTRAST = 16;    // dB: whatever changes less than this is not music, however loud
+const QUIETEST = -66;   // dB: a silent room is not turned up until its noise dances
+const clamp = v => Math.max(0, Math.min(1, v));
+
+// Finds its own scale: the loudest of the last seconds is full light, and what is
+// always there, like a fan or a fridge, counts as silence.
+class Scale {
+  top = -100; floor = -80;
+  look(db, passed) {
+    this.floor = db < this.floor ? this.floor + (db - this.floor) * .2 : this.floor + Math.min(db - this.floor, .4 * passed);
+    this.top = Math.max(db, this.top - 2 * passed);
+  }
+  value(db, atLeast = -100) {
+    const top = Math.max(this.top, atLeast, QUIETEST, this.floor + CONTRAST), low = Math.max(top - RANGE, this.floor + NOISE);
+    return clamp((db - low) / (top - low));
+  }
+}
+class Ear {
+  constructor(rate, size) {
+    const edge = i => LOWEST * (HIGHEST / LOWEST) ** (i / BANDS) / rate * size;  // in steps of the spectrum
+    this.edges = Array.from({length: BANDS}, (_, i) => [edge(i), edge(i + 1)]);
+    this.bands = this.edges.map(() => new Scale()); this.whole = new Scale(); this.bass = new Scale();
+    this.beats = 0; this.beatAt = -1; this.before = []; this.usual = 0;
+  }
+  // The spectrum in dB, the time in seconds. Louder than usual and rising fast: a beat.
+  hear(spectrum, now, passed, gain) {
+    const power = this.edges.map(([from, to]) => {
+      let sum = 0;
+      for (let i = Math.floor(from); i < to; i++) sum += 10 ** (spectrum[i] / 10) * (Math.min(to, i + 1) - Math.max(from, i));
+      return sum;
+    });
+    const dB = p => 10 * Math.log10(p + 1e-12), all = power.map(dB);
+    all.forEach((db, i) => this.bands[i].look(db, passed));
+    const loudest = Math.max(...this.bands.map(b => b.top));  // a weak band is helped, but not all the way
+    const levels = all.map((db, i) => clamp(this.bands[i].value(db, loudest - 24) * gain));
+    const total = dB(power.reduce((a, b) => a + b)); this.whole.look(total, passed);
+    const low = dB(power[0] + power[1] + power[2] + power[3]); this.bass.look(low, passed);
+    const bass = this.bass.value(low);
+    const rise = bass - Math.min(bass, ...this.before.map(b => b.bass));
+    this.before = [...this.before.filter(b => now - b.now < .08), {now, bass}];
+    if (bass > .45 && bass > this.usual * 1.12 && rise > .16 && now - this.beatAt > .27) { this.beats = this.beats + 1 & 255; this.beatAt = now; }
+    this.usual += (bass - this.usual) * Math.min(1, passed / .6);
+    return {levels, volume: clamp(this.whole.value(total) * gain), beats: this.beats};
+  }
+}
+
+// ---- Listening ---------------------------------------------------------------------
+const gain = () => 2 ** (+$('gain').value / 5);
+let sound = null, busy = false, starting = false, last = {levels: Array(BANDS).fill(0), volume: 0, beats: 0}, quietSince = 0;
+// The audio thread keeps the time: a page in the background is slowed down, that one is not.
+const METRONOME = `registerProcessor('metronome', class extends AudioWorkletProcessor {
+  process() { this.n = (this.n || 0) + 1; if (this.n % 8 === 0) this.port.postMessage(currentTime); return true; }
+})`;
+async function listen() {
+  if (sound || starting) return;
+  starting = true; $('trouble').textContent = '';
+  try {
+    const id = $('source').value;
+    // The microphone has to hear the music as it is; these are made for phone calls.
+    const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(id && {deviceId: {exact: id}})}});
+    const context = new AudioContext({latencyHint: 'interactive'}), input = context.createMediaStreamSource(stream);
+    const analyser = new AnalyserNode(context, {fftSize: 2048, smoothingTimeConstant: 0, minDecibels: -120});
+    await context.audioWorklet.addModule(URL.createObjectURL(new Blob([METRONOME], {type: 'text/javascript'})));
+    const metronome = new AudioWorkletNode(context, 'metronome');
+    input.connect(analyser); input.connect(metronome); metronome.connect(context.destination);  // it is silent
+    await context.resume();
+    const ear = new Ear(context.sampleRate, analyser.fftSize), spectrum = new Float32Array(analyser.frequencyBinCount);
+    let before = context.currentTime, heardAt = before;
+    metronome.port.onmessage = ({data: now}) => {
+      analyser.getFloatFrequencyData(spectrum);
+      // Not a quiet room but nothing at all: just started, or switched off by the system.
+      const off = !Number.isFinite(spectrum[2]) && now - heardAt > 1.5;
+      if (off !== sound?.off && sound) { sound.off = off; words(); }
+      if (!Number.isFinite(spectrum[2])) return;
+      heardAt = now;
+      last = ear.hear(spectrum, now, Math.min(now - before, .2), gain()); before = now;
+      if (last.volume > .12 || !quietSince) quietSince = now;
+      last.quiet = now - quietSince > 6;
+      send(last);
+    };
+    stream.getAudioTracks()[0].onended = stop;
+    sound = {stream, context};
+    await post('/listen').catch(() => {});
+    listSources();
+  } catch (error) {
+    $('trouble').textContent = error.name === 'NotFoundError' || error.name === 'OverconstrainedError' ? t('No microphone found.')
+      : error.name === 'NotAllowedError' ? t('The microphone is not allowed. Allow it in the address bar of the browser and, on a Mac, in System Settings → Privacy & Security → Microphone.') : String(error);
+  } finally { starting = false; words(); }
+}
+function stop() {
+  sound?.stream.getTracks().forEach(track => track.stop()); sound?.context.close();
+  sound = null; quietSince = 0; last = {...last, levels: Array(BANDS).fill(0), volume: 0, quiet: false};
+  send(last); words();
+}
+const PAGE = Math.random().toString(36).slice(2);  // tells this tab from another one
+const post = (path, body) => fetch(path, {method: 'POST', body, headers: {'X-Garland': PAGE}});
+async function send({levels, volume, beats}) {
+  if (busy) return;  // never a queue: old sound is no use
+  busy = true;
+  try {
+    const answer = await post('/levels', Uint8Array.from([beats, volume * 255, ...levels.map(v => v * 255)]));
+    if (answer.status === 409 && sound) { stop(); $('trouble').textContent = t('Another tab is listening now.'); }
+  } catch { /* look() will say so */ }
+  busy = false;
+}
+async function listSources() {
+  const chosen = $('source').value, found = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default');
+  $('source').replaceChildren(new Option(t('Default microphone'), ''), ...found.map(d => new Option(d.label || t('Microphone'), d.deviceId)));
+  $('source').value = found.some(d => d.deviceId === chosen) ? chosen : '';
+}
+
+// ---- The page ------------------------------------------------------------------------
+const EFFECTS = ['Spectrum', 'Equalizer', 'Bass rings', 'Pulse', 'Loudness'], FIRST = 90;  // see src/music.h
+let garland = null;
+$('effects').append(...EFFECTS.map((name, i) => {
+  const b = document.createElement('button');
+  b.dataset.t = name;
+  b.onclick = async () => { try { garland = await (await post('/effect', String(FIRST + i))).json(); } catch { garland = {gone: true}; } words(); };
+  return b;
+}));
+async function look() {
+  try { garland = await (await fetch('/state')).json(); } catch { garland = {gone: true}; }
+  words(); setTimeout(look, garland.found ? 4000 : 2000);
+}
+function words() {
+  document.documentElement.lang = lang;
+  for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  $('language').textContent = lang === 'ru' ? 'English' : 'Русский';
+  if (sound) $('trouble').textContent = sound.off ? t('The microphone is switched off in the system: not a sound comes from it. On a Mac look at System Settings → Sound → Input and turn the input volume up.') : '';
+  $('listen').textContent = sound ? t('Stop') : t('Listen'); $('listen').classList.toggle('on', !!sound);
+  $('bars').setAttribute('aria-label', t('Loudness of 16 bands of sound'));
+  if ($('source').options[0]) $('source').options[0].text = t('Default microphone'); else $('source').append(new Option(t('Default microphone'), ''));
+  $('gainText').textContent = '×' + String(+gain().toFixed(1)).replace('.', lang === 'ru' ? ',' : '.');
+  const old = garland?.found && garland.music == null, dancing = garland?.found && garland.on && garland.mode >= FIRST && garland.mode < FIRST + EFFECTS.length;
+  $('garland').classList.toggle('ok', !!garland?.found && !old);
+  $('garland').textContent = !garland ? t('Looking for the garland…') : garland.gone ? t('The program tools/music is not running. Start it again.')
+    : !garland.found ? t('No answer from {0}. Is it on, and is this the same Wi-Fi?', garland.address)
+    : old ? t('Garland {0} runs version {1}. Music needs 2.7', garland.address, garland.version)
+    : dancing ? t('Garland {0} is connected', garland.address) : t('Garland {0} is on another effect, choose one below', garland.address);
+  [...$('effects').children].forEach((b, i) => { b.setAttribute('aria-pressed', !!dancing && garland.mode === FIRST + i); b.disabled = !garland?.found || old; });
+}
+const canvas = $('bars'), pen = canvas.getContext('2d'), shown = Array(BANDS).fill(0);
+let beatsShown = 0, flash = 0;
+function draw() {
+  requestAnimationFrame(draw);
+  const w = canvas.width = canvas.clientWidth * devicePixelRatio, h = canvas.height = canvas.clientHeight * devicePixelRatio, step = w / BANDS;
+  for (let i = 0; i < BANDS; i++) {
+    shown[i] = Math.max(last.levels[i], shown[i] - .03);
+    pen.fillStyle = `hsl(${i / (BANDS - 1) * 290} 90% ${45 + shown[i] * 20}%)`;
+    const tall = Math.max(4 * devicePixelRatio, shown[i] * h * .94);
+    pen.beginPath(); pen.roundRect(i * step + step * .14, h - tall, step * .72, tall, [step * .16, step * .16, 0, 0]); pen.fill();
+  }
+  if (last.beats !== beatsShown) { beatsShown = last.beats; flash = 1; }
+  $('beat').style.opacity = Math.max(.12, flash *= .88);
+  const say = !sound ? t('Turn on some music and press Listen') : last.quiet ? t('It is quiet here. Turn the music up or bring this computer closer') : '';
+  if ($('hush').textContent !== say) { $('hush').textContent = say; $('hush').hidden = !say; }
+}
+$('listen').onclick = () => sound ? stop() : listen();
+$('source').onchange = () => { if (sound) { stop(); listen(); } };
+$('gain').value = memory.get('gain', 0);
+$('gain').oninput = () => { memory.set('gain', +$('gain').value); words(); };
+$('language').onclick = () => { lang = lang === 'ru' ? 'en' : 'ru'; memory.set('lang', lang); words(); };
+words(); look(); draw();
+</script>
+</body>
+</html>

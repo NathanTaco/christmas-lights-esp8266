@@ -8,10 +8,12 @@
 #include <ESP8266mDNS.h>
 #endif
 #include <WiFiManager.h>
+#include <WiFiUdp.h>
 
 #include "clock.h"
 #include "config.h"
 #include "garland.h"
+#include "music.h"
 #include "settings.h"
 #include "web.h"
 
@@ -23,6 +25,7 @@ constexpr uint32_t PORTAL_RETRY_MS = 120000;
 enum class Phase { Connecting, Setup, Online };
 
 WiFiManager manager;
+WiFiUDP sound;
 Phase phase = Phase::Connecting;
 uint32_t phaseStartedAt = 0;
 
@@ -35,6 +38,15 @@ void connect() {
   WiFi.mode(WIFI_STA);
   WiFi.begin();  // the network saved by the setup page
   enter(Phase::Connecting);
+}
+
+// Only the latest packet counts; a late one would be a beat behind.
+void listen() {
+  while (sound.parsePacket() > 0) {
+    uint8_t packet[64];
+    const int size = sound.read(packet, sizeof(packet));
+    if (size > 0) music::hear(packet, size);
+  }
 }
 
 void openSetup() {
@@ -54,6 +66,7 @@ void goOnline() {
 #endif
   daytime::begin(garland::state().timezone);
   web::begin();
+  sound.begin(music::PORT);
   MDNS.begin(DEVICE_HOSTNAME);
   MDNS.addService("http", "tcp", 80);
   Serial.printf("Open http://%s or http://%s.local\n", WiFi.localIP().toString().c_str(), DEVICE_HOSTNAME);
@@ -116,6 +129,7 @@ void tick() {
 #if !defined(ESP32)
       MDNS.update();
 #endif
+      listen();
       web::tick();
       if (web::wifiForgetRequested()) {
         delay(300);  // let the answer reach the phone

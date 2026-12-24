@@ -29,6 +29,8 @@ Two quick checks tell most problems apart:
 | The home network is not on the setup page | it is a 5 GHz one | switch on 2.4 GHz in the router |
 | `girlyanda.local` does not open | some phones and routers do not pass such names on | use the IP address from the router's list, or from `pio device monitor` |
 | *No connection, trying again…* | the phone left the network, or the garland lost power | the page recovers by itself |
+| The page stands still for seconds, taps are lost | an ESP32 with version 2.5 or older: a silent connection of the browser blocked it for five seconds | update to 2.6 or newer |
+| The tree does not dance to the music | the microphone is muted, or no music effect is on | [When it does not dance well](music.md#when-it-does-not-dance-well) |
 | *The garland does not know the time yet* | no internet | schedule, sunset and countdown wait for it; the rest works |
 
 ## Updates

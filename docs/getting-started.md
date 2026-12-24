@@ -144,7 +144,7 @@ tools/update.sh girlyanda32.local    # any other address
 ```
 
 It asks the garland which board it is, builds that version, and then asks for the password, which is not shown while
-you type:
+you type. On a Mac it asks only the first time and then keeps the password in the Keychain:
 
 ```
 Building for esp8266
@@ -153,6 +153,13 @@ Flash: [=====     ]  52.3% (used 546155 bytes from 1044464 bytes)
 ========================= [SUCCESS] Took 1.55 seconds =========================
 Password for updates (set on the garland page):
 Done, the garland is restarting.
+The password is in the Keychain now, next time nobody will ask.
+```
+
+Programs you run yourself can read it there. To have the Mac forget it:
+
+```bash
+security delete-generic-password -s garland-update
 ```
 
 ### Every time, from the page

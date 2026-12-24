@@ -15,7 +15,7 @@ WebAssembly, so the picture on the phone is what hangs in the room.
 ```
 src/        the firmware: effects, builder, tree geometry, schedule, API
 web/        the page, one HTML file; every build packs it into the firmware
-tools/      update over Wi-Fi · desktop simulator · WebAssembly build
+tools/      update over Wi-Fi · music · desktop simulator · WebAssembly build
 docs/       this documentation
 platformio.ini   which board to build for, one line
 ```
@@ -32,6 +32,7 @@ platformio.ini   which board to build for, one line
 | [Update over Wi-Fi](docs/getting-started.md#6-update-over-wi-fi) | new firmware without taking the board off the tree |
 | [User guide](docs/user-guide.md) | every screen of the page and what each setting does |
 | [Effects](docs/effects.md) | the full catalogue with pictures, and the builder for your own |
+| [Music](docs/music.md) | the tree dances to what plays in the room, with the microphone of a computer |
 | [Architecture](docs/architecture.md) | how a frame is made, how the garland knows where each light hangs, storage, network, updates |
 | [HTTP API](docs/api.md) | every request, field and limit, with examples |
 | [Development](docs/development.md) | the simulator, adding effects, countries and languages |
@@ -48,7 +49,7 @@ platformio.ini   which board to build for, one line
 <td width="33%"><img src="docs/images/settings.webp" alt="Settings: eight sections with their current values"></td>
 </tr>
 <tr>
-<td><b>Pick.</b> 40 built-in effects and 28 for the flags of Ukraine and Latvia, in folding groups, with favorites, autoplay, speed and brightness.</td>
+<td><b>Pick.</b> 45 built-in effects and 28 for the flags of Ukraine and Latvia, in folding groups, with favorites, autoplay, speed and brightness.</td>
 <td><b>Build.</b> Twelve patterns, up to three layers and six colors each. The tree shows every change at once. 16 effects of your own are kept.</td>
 <td><b>Set up.</b> The front of the tree, sparkles, schedule, New Year countdown, current limit, backup and updates.</td>
 </tr>
@@ -57,6 +58,8 @@ platformio.ini   which board to build for, one line
 - **It knows the tree.** A two-minute wizard finds the front, the back and the number of turns.
   Snow then falls down the branches, not along the wire, and the side facing the wall can be dimmed
   or used to light the wall.
+- **It dances.** A computer in the room listens to the music, and the tree shows the [spectrum, the beat or the bass](docs/music.md).
+  The board needs no microphone.
 - **It keeps time.** On at sunset, off at night, a sleep timer, and a countdown on the tree in the
   last ten seconds of the year.
 - **It survives.** Settings live in flash and are replaced only by a complete copy. Without Wi-Fi the
@@ -71,6 +74,7 @@ platformio.ini   which board to build for, one line
 flowchart LR
     phone["Phone or computer<br/>any browser"]
     ntp["Time servers"]
+    ears["Computer with a microphone<br/>optional"]
     button["Push button<br/>optional"]
 
     subgraph board["ESP8266 or ESP32"]
@@ -85,6 +89,7 @@ flowchart LR
 
     phone <-->|"home Wi-Fi, HTTP"| api
     ntp -.->|"date and time"| state
+    ears -.->|"loudness of 16 bands, UDP"| engine
     button --> state
     api --> state
     state <--> flash
@@ -127,7 +132,7 @@ tools/update.sh
 
 | | |
 |---|---|
-| Version | 2.5 |
+| Version | 2.7 |
 | ESP8266 | runs on a real tree with 350 lights at 30–32 frames a second |
 | ESP32 | runs with 350 lights at about 60 frames a second |
 | Languages of the page | English, Russian |

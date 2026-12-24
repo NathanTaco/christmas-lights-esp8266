@@ -1,5 +1,6 @@
 #include "effects.h"
 
+#include "music.h"
 #include "palettes.h"
 #include "presets.h"
 #include "recipes.h"
@@ -541,10 +542,11 @@ void updatePaletteAndDirection() {
 
 bool isRecipe(uint8_t id) { return id >= presets::FIRST_ID; }
 
-// Marching rainbows, flags and effects made in the browser depend on the clock alone:
-// one drawing per frame.
+// Marching rainbows, flags, music and effects made in the browser depend on the clock
+// or the sound alone: one drawing per frame.
 void finishLayer(Layer &l) {
   if (l.id == 19 || l.id == 21 || l.id == 34) rainbow_march(l);
+  if (music::isMusic(l.id)) return music::render(l.id, l.px, leds, tree);
   if (!isRecipe(l.id)) return;
   if (const Recipe *recipe = recipes::find(l.id)) recipe->render(l.px, leds, tree, animationMs);
 }
@@ -673,8 +675,16 @@ const Info LIST[] PROGMEM = {
     FLAG_EFFECTS(presets::FIRST_ID, "Countries/Ukraine"),
     FLAG_EFFECTS(presets::FIRST_ID + presets::PER_COUNTRY, "Countries/Latvia"),
 #undef FLAG_EFFECTS
+
+    // In the order of render() in music.cpp.
+    {music::FIRST_ID, "Music", "Spectrum"},
+    {music::FIRST_ID + 1, "Music", "Equalizer"},
+    {music::FIRST_ID + 2, "Music", "Bass rings"},
+    {music::FIRST_ID + 3, "Music", "Pulse"},
+    {music::FIRST_ID + 4, "Music", "Loudness"},
 };
 const uint8_t COUNT = sizeof(LIST) / sizeof(LIST[0]);
+static_assert(presets::END_ID <= music::FIRST_ID && music::FIRST_ID + music::COUNT <= recipes::DRAFT_ID, "the ids overlap");
 
 Info info(uint8_t i) {
   Info line;
@@ -705,14 +715,15 @@ uint8_t groupOf(uint8_t id) {
 }
 
 // Goes by mode number, not by LIST: neighbours there come from different groups,
-// which makes autoplay more varied. A country keeps to itself: its flags appear
-// only when somebody asks for them.
+// which makes autoplay more varied. Countries and music keep to themselves: they
+// appear only when somebody asks for them.
 uint8_t neighbour(uint8_t id, int8_t step) {
   constexpr uint8_t END = recipes::FIRST_ID + recipes::SLOTS;
-  const uint8_t country = presets::isPreset(id) ? groupOf(id) : 0;
+  const auto keepsToItself = [](uint8_t id) { return presets::isPreset(id) || music::isMusic(id); };
+  const uint8_t own = keepsToItself(id) ? groupOf(id) : 0;
   do {
     id = (id + END + step) % END;
-  } while (id == recipes::DRAFT_ID || !exists(id) || (country ? groupOf(id) != country : presets::isPreset(id)));
+  } while (id == recipes::DRAFT_ID || !exists(id) || (own ? groupOf(id) != own : keepsToItself(id)));
   return id;
 }
 

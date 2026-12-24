@@ -5,6 +5,7 @@
 #include "firmware.h"
 #include "garland.h"
 #include "http_server.h"
+#include "music.h"
 #include "presets.h"
 #include "schedule.h"
 #include "web_page.h"
@@ -103,6 +104,7 @@ void sendState() {
   fields.add("onToday", schedule::onMinute());
   fields.add("sleep", schedule::sleepMinutes());
   fields.add("allowed", garland::allowedPercent());
+  fields.flag("music", music::isHearing());
   fields.flag("password", firmware::hasPassword());
   fields.text("version", firmware::VERSION);
   fields.text("board", BOARD_NAME);

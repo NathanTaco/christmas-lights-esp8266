@@ -33,6 +33,7 @@ flowchart TB
     effects["effects.cpp<br/>built-in effects, speed,<br/>transitions, sparkles"]
     recipes["recipes.cpp, presets.cpp<br/>own effects, countries"]
     recipe["recipe.cpp<br/>patterns of the builder"]
+    music["music.cpp<br/>effects that listen"]
     geometry["geometry.cpp, shape.h<br/>place of every light"]
     settings["settings.cpp"]
     store["store.cpp<br/>records in flash"]
@@ -40,13 +41,15 @@ flowchart TB
 
     main --> network & garland
     network --> web
+    network -->|sound| music
     web --> garland & firmware
     schedule <--> garland
     schedule --> clock
     garland --> newyear & calibration & effects & settings
     newyear --> recipe
     calibration --> geometry
-    effects --> geometry & recipes
+    effects --> geometry & recipes & music
+    music --> geometry
     recipes --> recipe
     recipe --> geometry
     settings & recipes & firmware --> store
@@ -71,7 +74,7 @@ sequenceDiagram
     participant Strip
     participant Flash
 
-    You->>Page: drags the brightness slider
+    You->>Page: holds + next to the brightness
     Page->>Page: shows the new value at once
     Page->>API: POST /api/state brightness=62
     API->>API: checks every field first
@@ -84,11 +87,11 @@ sequenceDiagram
     G->>Flash: one write
 ```
 
-- **One request at a time.** While one is under way, newer slider values replace older ones on the phone, so
-  dragging never floods the chip.
+- **One request at a time.** While one is under way, newer values replace older ones on the phone, so
+  holding a button never floods the chip. A lost request is sent again, up to three times in all.
 - **All or nothing.** The request is checked in full before anything is applied. One bad field, and nothing
   changes.
-- **One write instead of dozens.** Flash wears out; saving waits until the slider has been left alone.
+- **One write instead of dozens.** Flash wears out; saving waits until nothing has changed for a while.
 
 ---
 
@@ -156,7 +159,7 @@ places, `Geometry::wind()` and `onWire()` in `garland.cpp`; effects always count
 
 ## Effects
 
-There are two kinds, and both draw into the same buffer.
+There are two main kinds, and both draw into the same buffer.
 
 | | Built-in, ids 0–41 | Builder and countries, ids 42–115 |
 |---|---|---|
@@ -165,9 +168,10 @@ There are two kinds, and both draw into the same buffer.
 | Direction | down, up, or in turns | set per layer |
 | Stored as | a row in a table | text of about 50 characters per layer |
 
-Ids 42–69 are the two countries, 99 is the draft being edited, 100–115 are the sixteen effects of your own.
+Ids 42–69 are the two countries, 90–94 [listen to music](music.md#how-it-works), 99 is the draft being edited, 100–115 are the sixteen effects
+of your own.
 
-**Speed is a clock.** Effects do not know about the slider. They read an animation clock that runs from 0.2 to 5
+**Speed is a clock.** Effects do not know about the setting. They read an animation clock that runs from 0.2 to 5
 times as fast as real time, in ticks of 10 ms. If a frame takes too long, the clock slows down rather than
 falling behind.
 
@@ -180,7 +184,7 @@ it has to be stored.
 
 ## Brightness and current
 
-**The slider is meant for the eye.** Half the light looks much brighter than half, so the percentage is squared:
+**The percentage is meant for the eye.** Half the light looks much brighter than half, so the percentage is squared:
 50 % sends a quarter of the light.
 
 **Dimmed colors do not jump.** At low brightness a channel has only a few levels left, and lights fading together
@@ -216,6 +220,11 @@ disappears with the power on purpose.
 
 The states of the connection are drawn in [Getting started](getting-started.md#3-join-the-wi-fi). The setup page is
 made by WiFiManager in its non-blocking mode.
+
+**Silent connections wait aside.** Browsers open spare connections and say nothing on them. The web server of the ESP32
+core waits five seconds for each and serves nobody else meanwhile, long enough for a phone to give up on a tap. `HttpServer`
+in `src/http_server.h` keeps up to five of them aside and answers whoever has asked for something. Measured with three silent
+connections open: more than 12 s before, 0.1 s now. The ESP8266 core does this by itself.
 
 **Time comes from the internet** (`pool.ntp.org`, `time.google.com`). Until it is known, everything that needs it simply does
 not happen. The board has no idea where it is, so the phone tells it: every visit to the page sends
@@ -268,13 +277,17 @@ board dead until the next USB cable. They differ in the address the program star
 
 ## The page
 
-One file, `web/index.html`, without a framework. Every build compresses it to about 76 KB and puts it into the firmware. The only
+One file, `web/index.html`, without a framework. Every build compresses it to about 83 KB and puts it into the firmware. The only
 thing it asks the internet for is two fonts from Google Fonts, and it does not wait for them: in a home network without
 internet the page opens just as fast, in the font of the phone.
 
 **The tree runs the real code.** `tools/wasm/build.sh` compiles the effects, the geometry and the builder to WebAssembly and
 writes the result into the page. The picture therefore costs the board nothing: the phone computes it.
 It shows the same effect, not the same moment; the two clocks are not synchronized.
+
+**Made for a phone in one hand.** Speed and brightness are buttons, because iOS takes a sideways swipe at the bottom of the
+screen for its own. The height of the tree is measured once: the bars of a phone's browser come and go while scrolling, and with
+them the whole page used to jump.
 
 **Opened as a file, it is a preview.** The build marks the page that goes into the firmware. Without that mark all
 requests are answered inside the page and kept in the browser.
@@ -287,7 +300,7 @@ behind `#if defined(ESP32)`.
 | | ESP8266 | ESP32 |
 |---|---|---|
 | Strip output | by the processor, interrupts off | by the RMT hardware, with a buffer of four memory blocks |
-| Program, version 2.5 | 551 KB of 1044 KB, 53 % | 1099 KB of 1966 KB, 56 % |
+| Program, version 2.7 | 557 KB of 1044 KB, 53 % | 1107 KB of 1966 KB, 56 % |
 | Memory taken at build time | 44 of 82 KB, 53 % | 58 of 328 KB, 18 % |
 | Why that program limit | the chip maps 1 MB of flash at a time, however large it is | two copies side by side in the partition table |
 | Tested | on the tree: 350 lights, 30–32 frames a second, 29–30 KB of memory free | 350 lights, about 60 frames a second, 216 KB of memory free |
@@ -302,7 +315,8 @@ The garland is meant for a home network you trust.
 | | |
 |---|---|
 | New firmware | needs the password. The board keeps only a salted SHA-256 hash; a wrong try costs a pause of 3 seconds |
-| Everything else | open to anyone in the same network: lights, settings, own effects, *Change Wi-Fi network* |
+| Everything else | open to anyone in the same network: lights, settings, own effects, sound, *Change Wi-Fi network* |
+| The music page | answers only this computer, and only its own page: other sites open in the same browser cannot use it |
 | Traffic | plain HTTP. The update password is readable to anyone who can listen in on the network |
 | Setup network | its password is in `src/config.h` and in this documentation. Change it there if it matters |
 

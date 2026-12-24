@@ -4,6 +4,7 @@
 - [The simulator](#the-simulator)
 - [After a change](#after-a-change)
 - [Add a built-in effect](#add-a-built-in-effect)
+- [Add a music effect](#add-a-music-effect)
 - [Add a pattern to the builder](#add-a-pattern-to-the-builder)
 - [Add a country](#add-a-country)
 - [Words on the page](#words-on-the-page)
@@ -17,6 +18,7 @@
 |---|---|
 | `pio run` | builds the firmware for `default_envs`; `-e esp8266 -e esp32` builds both |
 | `tools/update.sh [address]` | builds for the board on the other end and sends it over Wi-Fi |
+| `tools/music/music.py [address]` | the [music](music.md) page: listens to the microphone and sends the loudness of 16 bands to the board |
 | `tools/sim/build.sh <file>` | builds the firmware as a program for this computer |
 | `tools/wasm/build.sh` | compiles the effects for the tree on the page and writes them into `web/index.html` |
 | `tools/embed_page.py` | runs before every build: packs `web/index.html` into `src/web_page.h` |
@@ -54,7 +56,9 @@ GARLAND_TIME=1798754310 GARLAND_FS=.pio/garland-fs .pio/garland-sim
 It is built with the address and undefined-behaviour sanitizers, so an overrun stops it with a report instead of
 passing unnoticed. *Change Wi-Fi network* on the page ends the program.
 
-Wi-Fi, the pins and the timing of the strip are not simulated.
+Wi-Fi, the pins and the timing of the strip are not simulated. Music is: the simulator listens on UDP port 2812 of this
+computer, so `python3 tools/music/music.py 127.0.0.1:8266` makes it dance. Chrome can play a file instead of a microphone:
+`--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=music.wav`.
 
 ## After a change
 
@@ -87,6 +91,15 @@ Ids have to stay below 42, where the countries begin, and **only 16 and 38 are f
 
 An effect made of moving shapes is usually easier as a pattern of the builder.
 
+## Add a music effect
+
+1. A function in `src/music.cpp` that draws one frame from `level`, `peak`, `volume`, `bass()`, `treble()` and `hue`, which changes with
+   every beat. Keep `GLOW` as the least light: a tree in a quiet moment is not black.
+2. Its line in `render()` at the end of the file, and `COUNT` in `src/music.h`. The ids run from 90.
+3. `LIST` in `src/effects.cpp`, in the same order. The Russian name goes into `RU` in `web/index.html`.
+4. `EFFECTS` in `tools/music/index.html`, again in the same order, with its own `RU`.
+5. Rebuild the WebAssembly.
+
 ## Add a pattern to the builder
 
 1. `Pattern` in `src/recipe.h`: add it before `Count`. The order is stored in saved effects, so never insert in the middle.
@@ -103,7 +116,7 @@ An effect made of moving shapes is usually easier as a pattern of the builder.
 4. `CLOTH` in `web/index.html`: the little flag next to the name. Add the Russian name to `RU`.
 5. Rebuild the WebAssembly.
 
-There is room for **two more**: four countries take the ids up to 97, and 99 belongs to the draft. The name can have up to
+There is room for **one more**: three countries take the ids up to 83, and music begins at 90. The build stops if they meet. The name can have up to
 eight letters, because the whole `Countries/…` has to fit into 18.
 
 Colors on a garland are not the colors of a screen: the light is brighter and paler. Dark ones have to be chosen by

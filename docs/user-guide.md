@@ -23,14 +23,14 @@ it opens a copy in the [builder](effects.md#the-builder).
 
 - **Power** switches the garland on and off. Off is completely dark.
 - **Star** adds the current effect to the favorites.
-- **Two sliders** open the settings.
-- **Speed**, from ×0.2 to ×5. The middle is the normal speed.
+- **The button with two sliders** opens the settings.
+- **Speed**, from ×0.2 to ×5; ×1 is the normal one. Tap **−** or **+**, or hold it.
 - **Brightness**, in even steps for the eye: 50 % looks half as bright, though it is a quarter of the light.
 
 **Quick buttons:**
 
 - **Autoplay** goes through the effects one by one. With favorites marked, only through them. Flags of
-  countries stay out of it unless they are favorites.
+  countries and [music](music.md) stay out of it unless they are favorites.
 - **Sparkles** scatters flashes over any effect. The button next to it opens their settings.
 - **Timer** switches the garland off in 30 minutes, 1 hour or 2 hours.
 
@@ -56,6 +56,7 @@ the one with the current effect says so in yellow.
 | Favorites | those with a star |
 | My effects | up to 16, ten samples to start with |
 | Countries: Ukraine, Latvia | 14 each |
+| Music | 5, they [listen through a computer](music.md) |
 | Rainbow | 5 |
 | Fire | 2 |
 | Lights in motion | 9 |

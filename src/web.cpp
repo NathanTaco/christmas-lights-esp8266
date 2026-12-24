@@ -1,23 +1,17 @@
 #include "web.h"
 
-#if defined(ESP32)
-#include <WebServer.h>
-#else
-#include <ESP8266WebServer.h>
-using WebServer = ESP8266WebServer;
-#endif
-
 #include "clock.h"
 #include "effects.h"
 #include "firmware.h"
 #include "garland.h"
+#include "http_server.h"
 #include "presets.h"
 #include "schedule.h"
 #include "web_page.h"
 
 namespace {
 
-WebServer server(80);
+HttpServer server(80);
 bool forgetRequested = false;
 bool updated = false;
 

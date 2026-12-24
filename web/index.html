@@ -17,7 +17,7 @@
 html{scroll-padding:64px 0 140px}
 body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.4 "Golos Text",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;touch-action:manipulation}
+button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 :focus-visible{outline:2px solid var(--berry);outline-offset:2px}
 h1,h2{font-family:Unbounded,"Golos Text",system-ui,sans-serif;font-weight:600;margin:0}
 h2{font-size:18px}
@@ -38,11 +38,11 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke
 .slide{display:block}
 .slide span{display:flex;justify-content:space-between;gap:8px;font-size:15px}
 output{color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
-input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--berry);cursor:pointer;touch-action:pan-y}
+input[type=range]{width:calc(100% - 24px);height:44px;margin:0 12px;accent-color:var(--berry);cursor:pointer;touch-action:pan-y}
 
 /* the tree */
-#stage{position:relative;height:31svh;min-height:190px;touch-action:pan-y}
-#stage.tall{height:62svh}
+#stage{position:relative;height:calc(31*var(--vh,1svh));min-height:190px;touch-action:pan-y}
+#stage.tall{height:calc(62*var(--vh,1svh))}
 #tree{position:absolute;inset:0;width:100%;height:100%;display:block}
 .plain #stage{display:none}
 #stage>.round,#stage>.pill{position:absolute;background:#32141dcc}
@@ -63,8 +63,15 @@ h1{font-size:clamp(16px,4.6vw,20px);line-height:1.15;display:-webkit-box;-webkit
 #star,#gear{background:none;border-color:transparent}
 #star[aria-pressed=true]{color:var(--gold)}
 #star[aria-pressed=true] svg{fill:currentColor}
-.sliders{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
-.sliders label{display:flex;align-items:center;gap:10px;color:var(--soft)}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:6px 0 4px}
+.steps>div{display:flex;align-items:center;border:1px solid var(--line);border-radius:22px;background:var(--wall)}
+.steps span{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}
+.steps span svg{width:18px;height:18px;color:var(--soft)}
+.steps output{color:var(--ink);font-size:15px}
+.steps button{flex:none;width:48px;height:42px;border:0;border-radius:21px;background:none;display:grid;place-items:center;padding:0;touch-action:none}
+.steps button:active{background:var(--raised)}
+@media(max-width:359px){.steps span svg{display:none}}
+.steps button[aria-disabled=true]{color:var(--line)}
 #toast{position:fixed;z-index:4;left:16px;right:16px;bottom:calc(var(--dock) + 12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;pointer-events:none}
 #toast>div{pointer-events:auto;background:var(--ink);color:var(--wall);border-radius:14px;padding:6px 8px 6px 18px;min-height:48px;display:flex;align-items:center;gap:12px;max-width:520px;box-shadow:0 6px 24px #0008}
 #toast span{padding:6px 10px 6px 0}
@@ -78,13 +85,13 @@ main{padding:12px 16px calc(var(--dock) + 24px);max-width:1240px;margin:0 auto}
 .away #stage,.away.setting #dock,.working #dock{display:none}
 .away.setting{--dock:0px}
 .working{--dock:0px}
-.working #stage{display:block;position:sticky;z-index:2;top:var(--bar);height:28svh;min-height:170px;background:var(--wall)}
+.working #stage{display:block;position:sticky;z-index:2;top:var(--bar);height:calc(28*var(--vh,1svh));min-height:170px;background:var(--wall)}
 .working #stage>*:not(canvas){display:none}
 .quick{margin-bottom:16px}
 @media(max-width:419px){.quick .pills{gap:6px}.quick .pill{padding:0 11px;font-size:15px}.quick .split .pill:first-child{padding-right:9px}.quick .split .pill:last-child{padding:0}}
 #sleepRow{margin-top:8px}
-.hint{display:flex;align-items:center;gap:12px;padding:12px 8px 12px 16px;border-radius:14px;background:var(--raised);margin-bottom:16px}
-.hint p{margin:0;flex:1}
+.hint{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 8px 12px 16px;border-radius:14px;background:var(--raised);margin-bottom:16px}
+.hint p{margin:0;flex:1 1 132px}
 .hint button:first-of-type{flex:none}
 #hintClose{background:none;border:0}
 
@@ -171,9 +178,10 @@ textarea.text{height:84px;padding:10px 12px;font:16px/1.4 ui-monospace,monospace
 #say:empty{display:none}
 #say{color:#ffa79a;margin:0 0 12px}
 #wizard{max-width:640px}
-#wizardText{margin:8px 0 20px;font-size:17px}
-#wizardBody{display:grid;gap:12px;margin-bottom:20px}
-#wizardButtons{align-items:center}
+#wizardText{margin:8px 0 12px;font-size:17px;min-height:95px;min-height:4lh}  /* as long as the longest one: the buttons stay where they are */
+#wizardBody{display:grid;gap:12px}
+#wizardBody:not(:empty){margin:-4px 0 8px}
+#wizardButtons{align-items:center;position:sticky;bottom:0;min-height:88px;padding:12px 0;background:var(--wall)}
 
 #barTitle:focus,#wizardTitle:focus{outline:none}
 @media(max-width:999px){
@@ -188,7 +196,7 @@ textarea.text{height:84px;padding:10px 12px;font:16px/1.4 ui-monospace,monospace
   #stage{order:-1}
   main{width:100%}
   .head[aria-expanded=true]{position:sticky;z-index:1;top:0;background:var(--wall)}
-  .setting:is(.showing,.live) #stage{display:block;position:sticky;z-index:2;top:var(--bar);height:28svh;min-height:170px;background:var(--wall)}
+  .setting:is(.showing,.live) #stage{display:block;position:sticky;z-index:2;top:var(--bar);height:calc(28*var(--vh,1svh));min-height:170px;background:var(--wall)}
   .setting:is(.showing,.live) #stage>*:not(canvas){display:none}
 }
 @media(min-width:1000px){
@@ -222,9 +230,9 @@ textarea.text{height:84px;padding:10px 12px;font:16px/1.4 ui-monospace,monospace
       <button class="round" id="star" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1.100 5.900-5.300-2.900-5.300 2.900 1.100-5.900-4.300-4.100 5.900-.8z"/></svg></button>
       <button class="round" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></svg></button>
     </div>
-    <div class="sliders">
-      <label for="speed" title="Speed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M13 6l6 6-6 6"/></svg><input id="speed" type="range" min="-100" max="100" value="0" aria-label="Speed"></label>
-      <label for="brightness" title="Brightness"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M5 19l1.400-1.400M17.600 6.400L19 5"/></svg><input id="brightness" type="range" min="1" max="100" value="100" aria-label="Brightness"></label>
+    <div class="steps">
+      <div role="group" aria-label="Speed"><button id="slower" aria-label="Slower"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M13 6l6 6-6 6"/></svg><output id="speed"></output></span><button id="faster" aria-label="Faster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></div>
+      <div role="group" aria-label="Brightness"><button id="dimmer" aria-label="Dimmer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M5 19l1.400-1.400M17.600 6.400L19 5"/></svg><output id="brightness"></output></span><button id="brighter" aria-label="Brighter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></div>
     </div>
   </div>
 </div>
@@ -427,8 +435,6 @@ const RU = {
   'Favorites, one by one': 'Избранное по очереди',
   'All effects, one by one': 'Все эффекты по очереди',
   'My effects': 'Мои эффекты',
-  'Speed ×{0}': 'Скорость ×{0}',
-  'Brightness {0} %': 'Яркость {0} %',
   'Goes out in {0} min': 'Погаснет через {0} мин',
   'Customize': 'Настроить',
   'Edit': 'Изменить',
@@ -481,6 +487,10 @@ const RU = {
   'Add to favorites': 'В избранное',
   'Settings': 'Настройки',
   'Speed': 'Скорость',
+  'Slower': 'Медленнее',
+  'Faster': 'Быстрее',
+  'Dimmer': 'Темнее',
+  'Brighter': 'Ярче',
   'Brightness': 'Яркость',
   'Back': 'Назад',
   'Save': 'Сохранить',
@@ -1113,11 +1123,9 @@ function fitName(text) {  // 48 bytes on the chip: a Cyrillic letter takes two
 // ---- State ----------------------------------------------------------------------
 let state = null, builtin = [], recipes = [], editing = null;
 const busy = () => editing || wizard || dragging;
-let waiting = {}, sending = false, dragging = null, offline = false;
+let waiting = {}, sending = null, dragging = null, offline = false;
 let tree = null;  // the picture; stays null without WebGL, and everything else still works
 
-const toSpeed = v => Math.round(100 * Math.pow(5, v / 100));  // the middle is the original speed
-const fromSpeed = s => Math.round(100 * Math.log(s / 100) / Math.log(5));
 const number = (n, digits = 1) => String(+n.toFixed(digits)).replace('.', lang === 'ru' ? ',' : '.');
 const OWN = 100;  // number of the group of one's own effects, see effects.h
 const playable = () => [...recipes, ...builtin];
@@ -1148,7 +1156,6 @@ function draw() {
   $('status').classList.toggle('bad', offline);
   $('status').textContent = offline ? t('No connection, trying again…')
     : !state ? t('Connecting…')
-    : dragging === 'speed' ? t('Speed ×{0}', number(state.speed / 100, 2)) : dragging === 'brightness' ? t('Brightness {0} %', state.brightness)
     : !state.on ? t('Off') : state.sleep ? t('Goes out in {0} min', state.sleep)
     : state.auto ? (state.group ? t('{0}, one by one', groupName(state.group)) : state.favorites.length ? t('Favorites, one by one') : t('All effects, one by one'))
     : (t(builtin.find(e => e.id === state.mode)?.country || '') || (device ? t('On the tree') : t('Preview')));
@@ -1166,8 +1173,9 @@ function draw() {
     b.setAttribute('aria-pressed', +b.dataset.mode === state.mode);
     b.classList.toggle('loved', state.favorites.includes(+b.dataset.mode));
   }
-  if (dragging !== 'speed') $('speed').value = fromSpeed(state.speed);
-  if (dragging !== 'brightness') $('brightness').value = state.brightness;
+  $('speed').textContent = '×' + number(state.speed / 100, 2);
+  $('brightness').textContent = state.brightness + ' %';
+  for (const {button, values, key, up} of steppers) button.setAttribute('aria-disabled', next(values, state[key], up) === undefined);
   showLoved();
   drawGroups();
   drawSleep();
@@ -1177,29 +1185,39 @@ function draw() {
 }
 
 // One request at a time: while it is under way newer values replace older ones,
-// so dragging a slider never floods the chip.
-async function send(fields, path = '/api/state') {
+// so holding a button never floods the chip. A lost request is sent again. Tells
+// whether the garland has taken everything.
+let changes = 0;
+function send(fields, path = '/api/state') {
+  changes++;
   waiting[path] = {...(path === '/api/state' ? waiting[path] : {}), ...fields};
-  if (sending) return;
-  sending = true;
+  return sending ??= deliver();
+}
+async function deliver() {
   try {
-    let next;
-    while ((next = Object.keys(waiting)[0])) {
-      const now = waiting[next];
-      delete waiting[next];
-      const answer = await request(next, now);
-      if (!Object.keys(waiting).length && 'mode' in answer) state = answer;
+    for (let path, lost = 0; (path = Object.keys(waiting)[0]);) {
+      const now = waiting[path];
+      delete waiting[path];
+      try {
+        const answer = await request(path, now);
+        if (!Object.keys(waiting).length && 'mode' in answer) state = answer;
+        offline = false; lost = 0;
+      } catch (error) {
+        offline = !error.refused;
+        if (error.refused) {
+          waiting = {};
+          try { state = await request('/api/state'); } catch { offline = true; }
+          tell(t('The garland cannot use this value'), 5);
+          return false;
+        }
+        if (++lost > 2) { waiting = {}; return false; }
+        waiting[path] = path === '/api/state' ? {...now, ...waiting[path]} : waiting[path] || now;
+        draw();
+        await new Promise(done => setTimeout(done, 500));
+      }
     }
-    offline = false;
-  } catch (error) {
-    waiting = {};
-    offline = !error.refused;
-    if (error.refused) {
-      try { state = await request('/api/state'); } catch { offline = true; }
-      tell(t('The garland cannot use this value'), 5);
-    }
-  } finally { sending = false; }
-  draw();
+    return true;
+  } finally { sending = null; draw(); }
 }
 function change(fields) {
   if (!state) return;
@@ -1210,14 +1228,23 @@ function change(fields) {
   send(fields);
 }
 
+// How far the current limit cuts the light changes with every frame. The lowest of
+// the last minute is what matters, and the words on the page stay where they are.
+let lowest = 100, lowestAt = 0;
+function steady(allowed) {
+  if (allowed <= lowest || Date.now() - lowestAt > 60000) { lowest = allowed; lowestAt = Date.now(); }
+  return lowest;
+}
+
 async function refresh() {
   if (document.hidden || sending || busy()) return;
   try {
     if (!state) await loadLists();
-    const answer = await request('/api/state');
-    if (sending || busy()) return;
+    const before = changes, answer = await request('/api/state');
+    if (before !== changes || busy()) return;  // already out of date
     const first = !state;
     state = answer;
+    state.allowed = steady(state.allowed);
     offline = false;
     if (first) introduce();
   } catch { offline = true; }
@@ -1249,6 +1276,16 @@ async function loadLists() {
 // Groups fold like drawers; this phone remembers which ones were left open.
 const folds = memory.get('folds', {});
 const wide = matchMedia('(min-width:1000px)');
+// The bars of a phone's browser come and go while scrolling, and some browsers count
+// them in svh. The tree would grow and push the page, so its height is measured once
+// and again only when the phone is turned.
+let measured = 0;
+function measure() {
+  if (innerWidth === measured) return;
+  measured = innerWidth;
+  document.documentElement.style.setProperty('--vh', innerHeight / 100 + 'px');
+}
+measure(); addEventListener('resize', measure);
 const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const CLOTH = {'Ukraine': '#005bbb 50%,#ffd500 50%', 'Latvia': '#9e2b36 40%,#fff 40% 60%,#9e2b36 60%'};
 function group(name, effects, extra = [], number = effects[0]?.number) {
@@ -1379,12 +1416,15 @@ $('sparkles').onclick = () => state && change({sparkles: state.sparkles ? 0 : 1}
 $('tune').onclick = () => state && go('setup-sparkles');
 $('prev').onclick = () => state && step(-1);
 $('next').onclick = () => state && step(1);
-$('speed').oninput = e => {
-  if (Math.abs(e.target.value) < 5) e.target.value = 0;
-  dragging = 'speed'; change({speed: toSpeed(e.target.value)});
-};
-$('brightness').oninput = e => { dragging = 'brightness'; change({brightness: +e.target.value}); };
-for (const id of ['speed', 'brightness']) $(id).onchange = () => { dragging = null; setTimeout(draw, 1200); };
+// Buttons, not sliders: at the bottom of the screen a phone takes a sideways swipe for its own.
+const SPEEDS = [20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 400, 500], LEVELS = [1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100];
+const next = (values, now, up) => up ? values.find(v => v > now) : values.findLast(v => v < now);
+const steppers = [['slower', 'speed', SPEEDS, false], ['faster', 'speed', SPEEDS, true], ['dimmer', 'brightness', LEVELS, false], ['brighter', 'brightness', LEVELS, true]]
+  .map(([id, key, values, up]) => ({button: $(id), key, values, up}));
+for (const {button, key, values, up} of steppers) repeat(button, () => {
+  const value = state && next(values, state[key], up);
+  if (value) change({[key]: value});
+});
 
 // Dangerous buttons ask once more in place: the page may run where dialogs are blocked.
 function twice(button, question, action) {
@@ -1478,7 +1518,7 @@ for (const input of controls) {
     change({[key]: input.type === 'checkbox' ? +input.checked : (READ[key] || Number)(input.value)});
     if (!live) tell(t('Saved'));
   };
-  if (live) { input.oninput = save; input.onchange = () => { dragging = null; }; } else input.onchange = save;
+  if (live) { input.oninput = save; input.onchange = input.onpointerup = input.onpointercancel = input.ontouchend = input.ontouchcancel = () => { dragging = null; }; } else input.onchange = save;
 }
 function drawSettings() {
   for (const input of controls) {
@@ -1726,6 +1766,7 @@ let wizard = null;
 const ARROW = {left: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', right: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'};
 $('calibrate').onclick = () => {
   if (!state) return;
+  endShow();
   wizard = {s: {...state, marks: ''}, marks: [], led: 0, timer: 0, left: state.left, right: state.right, back: state.back};
   go('sides');
   askStart();
@@ -1809,9 +1850,10 @@ function nextMark() {
   const turnsUp = count === 1 ? 1 : 1 + (count - 1) * 3;
   const led = count === 1 ? Math.round(bottom.led * (1 - 1 / Math.max(w.s.turns, 3)) ** 2) : guess(turnsUp);
   if (led < 12 || count >= 9) return askPart();
+  const above = led => light(Math.min(led, w.marks[count - 1].led - 1));  // never below the light marked last
   const viewerLeft = +w.s.mirror ? 1 : -1;  // how the number changes when the light moves to the viewer's left
   page(count === 1 ? t('Now one turn up') : t('Higher still'), (count === 1 ? t('The light has moved up one turn.') : t('The light has moved up three turns.')) + ' ' + t('Move it until it faces you again. Go whichever way is shorter.'),
-    [...mover([t('Move left'), () => light(w.led + viewerLeft)], [t('Move right'), () => light(w.led - viewerLeft)]),
+    [...mover([t('Move left'), () => above(w.led + viewerLeft)], [t('Move right'), () => above(w.led - viewerLeft)]),
       mainButton(t('It faces me'), () => { w.marks.push({led: w.led, turn: -turnsUp}); w.marks.sort((a, b) => b.led - a.led); nextMark(); }),
       ...(count > 1 ? [button(t('Enough, next'), askPart)] : [])]);
   light(led);
@@ -1847,8 +1889,7 @@ function askPart() {
     page(t('Which part of the tree is visible?'), t('The visible part is white, the back is red. Stretch the white to the edges of what your guests can see.'),
       [mainButton(t('Done'), async () => {
         w.part = false;
-        await send({...wired, left: w.left, right: w.right});
-        const ok = !offline;
+        const ok = await send({...wired, left: w.left, right: w.right});
         leave();
         tell(ok ? t('The sides are set up') : t('Could not save: no connection to the garland'), 5);
       })],
